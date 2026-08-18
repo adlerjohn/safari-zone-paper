@@ -10,6 +10,14 @@ def pct(x, digits=4):
     return f"{float(x)*100:.{digits}f}"
 
 
+def sci(x: float) -> str:
+    """LaTeX scientific notation, e.g. $5.6\\times10^{-17}$."""
+    if x == 0:
+        return "$0$"
+    m, e = f"{x:.1e}".split("e")
+    return f"${m}\\times10^{{{int(e)}}}$"
+
+
 def main() -> None:
     os.makedirs(PAPER, exist_ok=True)
     with open(os.path.join(OUT, "results.json")) as fh:
@@ -25,8 +33,13 @@ def main() -> None:
         v2 = pct(res["pomdp"]["vwatch_F2"][str(b)])
         v3 = pct(res["pomdp"]["vwatch_F3"][str(b)])
         rows.append(f"{b} & \\texttt{{{s2}}} & {v2} & \\texttt{{{s3}}} & {v3} \\\\")
+    body = "\n".join(rows)
     with open(os.path.join(PAPER, "table_policy.tex"), "w") as fh:
-        fh.write("\n".join(rows) + "\n")
+        fh.write(
+            "\\begin{longtable}{r l r l r}\n\\toprule\n"
+            "$n$ & $\\sigma_{n,2}$ (unbaited) & \\% & "
+            "$\\sigma_{n,3}$ (baited) & \\% \\\\\n\\midrule\n"
+            f"{body}\n\\bottomrule\n\\end{{longtable}}\n")
 
     # ------------------------------------------------------------------
     # Benchmark: string-by-string agreement with Rex's lookup tables
@@ -39,19 +52,19 @@ def main() -> None:
     max_dv_e = max(r["abs_diff"] for r in early)
     with open(os.path.join(PAPER, "bench_summary.tex"), "w") as fh:
         fh.write(f"\\newcommand{{\\tableTwoMatches}}{{{n_match}}}\n")
-        fh.write(f"\\newcommand{{\\tableTwoMaxDiff}}{{{max_dv:.1e}}}\n")
+        fh.write(f"\\newcommand{{\\tableTwoMaxDiff}}{{{sci(max_dv)}}}\n")
         fh.write(f"\\newcommand{{\\tableOneMatches}}{{{n_match_e}}}\n")
-        fh.write(f"\\newcommand{{\\tableOneMaxDiff}}{{{max_dv_e:.1e}}}\n")
+        fh.write(f"\\newcommand{{\\tableOneMaxDiff}}{{{sci(max_dv_e)}}}\n")
         bn = res["benchmark"]
         fh.write(f"\\newcommand{{\\rexSimFullPolicy}}"
                  f"{{{pct(bn['rex_sim_full_policy_r3'], 6)}}}\n")
         fh.write(f"\\newcommand{{\\fullPolicyDiff}}"
-                 f"{{{bn['abs_diff_full_policy']:.1e}}}\n")
+                 f"{{{sci(bn['abs_diff_full_policy'])}}}\n")
         r0 = bn["patterns_r0"]
         fh.write(f"\\newcommand{{\\ballsOnlyRexSim}}"
                  f"{{{pct(r0['balls_only']['rex_sim'], 6)}}}\n")
         fh.write(f"\\newcommand{{\\maxRZeroDiff}}"
-                 f"{{{max(v['abs_diff'] for v in r0.values()):.1e}}}\n")
+                 f"{{{sci(max(v['abs_diff'] for v in r0.values()))}}}\n")
         fh.write(f"\\newcommand{{\\rexPatNoRestart}}"
                  f"{{{pct(r0['rex_optimal_no_restart']['exact'])}}}\n")
         para = bn["parasect_rll"]
@@ -62,7 +75,7 @@ def main() -> None:
         fh.write(f"\\newcommand{{\\paraDiffPP}}"
                  f"{{{(para['rex_model_exact']-para['corrected_exact'])*100:.4f}}}\n")
         fh.write(f"\\newcommand{{\\paraSimVsModel}}"
-                 f"{{{abs(para['rex_sim_r0']-para['rex_model_exact']):.1e}}}\n")
+                 f"{{{sci(abs(para['rex_sim_r0']-para['rex_model_exact']))}}}\n")
         brock = bn["brock_3balls_from_eating"]
         for name, vals in brock.items():
             fh.write(f"\\newcommand{{\\brock{name}Corr}}"

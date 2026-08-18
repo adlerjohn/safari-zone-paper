@@ -1,6 +1,8 @@
 \documentclass[11pt]{article}
 
 \usepackage[margin=1.1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
@@ -39,6 +41,7 @@
 
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\Rand}{\mathrm{Rand}_{16}}
+\emergencystretch=1.5em
 
 \title{Provably Optimal Capture of Chansey in the Pok\'emon
   FireRed/LeafGreen Safari Zone:\\
@@ -96,10 +99,12 @@ target for shiny hunters, for whom every percentage point of capture
 probability translates into thousands of saved encounters.
 
 For fifteen years the community consensus was that bait is always
-counterproductive.  Professor Rex's \emph{Kanto Safari Zone Research}
-\cite{rexpdf} overturned this: working from RAM inspection and the leaked
-and decompiled sources, he discovered that the game stores catch rates in
-a coarse ``catch factor'' whose floor of 3 after a bait throw
+counterproductive; the underlying ``catch factor'' mechanism had been
+described, imperfectly, by KelvSYC \cite{kelvsyc} and Bulbapedia
+\cite{bulba}.  Professor Rex's \emph{Kanto Safari Zone Research}
+\cite{rexpdf} overturned the consensus: working from RAM inspection and
+the leaked and decompiled sources, he discovered that the floor of 3
+applied to the catch factor after a bait throw
 \emph{raises} Chansey's effective catch rate, and that bait dramatically
 reduces flee probability while the Pok\'emon eats.  Using a simulator and
 large-scale pattern search, he proposed lookup-table strategies and
@@ -184,10 +189,8 @@ $F$ is the (mutable) \emph{catch factor}, $E$ the (immutable)
 Each turn proceeds in three phases, an ordering that is decisive for
 correct modeling and that we verified in the decompilation:
 \begin{enumerate}
-\item \emph{Flee roll (action selection).}  The wild mon's AI runs
-  \code{if\_random\_safari\_flee}
-  (\code{battle\_ai\_script\_commands.c:1713--1736}) every turn
-  (\code{data/battle\_ai\_scripts.s}, \code{AI\_Safari}), computing
+\item \emph{Flee roll (action selection).}  Every turn the wild mon's
+  AI runs \code{if\_random\_safari\_flee}, which computes
   \[
   r \;=\;
   \begin{cases}
@@ -197,10 +200,13 @@ correct modeling and that we verified in the decompilation:
     E & \text{otherwise (watching)},
   \end{cases}
   \]
-  and marking the mon to flee iff $\Rand \bmod 100 < 5r$.
+  and marks the mon to flee iff $\Rand \bmod 100 < 5r$.\footnote{AI
+  script \code{AI\_Safari} in \code{data/battle\_ai\_scripts.s}; command
+  \code{Cmd\_if\_random\_safari\_flee} in
+  \code{battle\_ai\_script\_commands.c:1713--1736}.}
 \item \emph{Player action.}  In Safari battles the player always acts
-  first (\code{SetActionsAndBattlersTurnOrder},
-  \code{battle\_main.c:3537--3545}).
+  first (\code{battle\_main.c:3537--3545},
+  \code{SetActionsAndBattlersTurnOrder}).
 \item \emph{Wild mon action.}  If the flee roll succeeded the mon leaves
   (\code{HandleAction\_Run}, opponent side); the throw of phase 2 still
   fully resolved, so a ball thrown this turn can capture before the mon
@@ -307,10 +313,10 @@ anger.  We found four errors:
   provably cannot expire before the game ends --- but for his flee-75
   patterns ending \code{RLL} it overstates the value
   (\S\ref{sec:benchmarks}).
-\item[E3 (multi-bait factor arithmetic).]  \code{get\_catch\_factor}
-  computes the baited factor as
-  \code{int(factor * 0.5 * bait)}, which for \code{bait} $=2$ returns the
-  \emph{unmodified} factor instead of two successive halvings.  The
+\item[E3 (multi-bait factor arithmetic).]  In \code{get\_catch\_factor}
+  the baited factor is computed as \code{int(factor * 0.5 * bait)}, which
+  for \code{bait} $=2$ returns the \emph{unmodified} factor instead of
+  two successive halvings.  The
   simulator only ever calls it with \code{bait} $\in \{0,1\}$, so no
   published number is affected; the formula is nonetheless wrong as a
   mechanic statement.
@@ -359,8 +365,8 @@ eating   & 10 & $6560/65536 = 0.10009766\ldots$ \\
 angry    & 90 & $58986/65536 = 0.90005493\ldots$ \\
 \bottomrule
 \end{tabular}
-\caption{Left: per-ball capture probability by catch factor (Chansey
-reaches $F \in \{2,3,4,6\}$ in optimal play).  Right: per-turn flee
+\caption{Top: per-ball capture probability by catch factor (Chansey
+reaches $F \in \{2,3,4,6\}$ in optimal play).  Bottom: per-turn flee
 probability for Chansey ($E=9$), including the mod-100 bias
 \eqref{eq:mod100}.  These reproduce, and sharpen to exact rationals, the
 figures of \cite{rexpdf}.}
@@ -417,7 +423,7 @@ $\to$ watching).  The payoff is 1 on capture, 0 otherwise.
 
 The only quantity the player cannot observe is the counter value $v$ ---
 how many eating/angry turns remain.  Its belief is the decision-relevant
-state, and it is genuinely load-bearing: the full-information optimum
+state \cite{smallwood}, and it is genuinely load-bearing: the full-information optimum
 (Theorem~\ref{thm:ub}) re-baits exactly when $v=1$, which an actual
 player cannot implement.
 
@@ -474,13 +480,13 @@ switches to watching (with $F' = F_0$ if $\omega =$ angry, the E1 reset),
 else the belief shifts down and renormalizes.  All coefficients are
 rationals with power-of-two denominators.
 
-\begin{theorem}[information relaxation]\label{thm:ub}
+\begin{theorem}[information relaxation \cite{rogers}]\label{thm:ub}
 Let $V^{\mathrm{full}}$ be the optimal value of the fully observed MDP on
 states $(n, F, \kappa, v)$ (the player sees $v$).  Then for every belief
 state, $V(n,F,\omega,\beta) \le \mathbb{E}_{v\sim\beta}
 V^{\mathrm{full}}(n,F,\kappa_\omega,v)$.  $V^{\mathrm{full}}$ is computed
-exactly by policy iteration with rational linear solves over the
-$\le 110$ states of each ball level (within-level bait/rock transitions
+exactly by policy iteration \cite{puterman} with rational linear solves
+over the $\le 110$ states of each ball level (within-level bait/rock transitions
 make plain backward induction inapplicable, but every action leaks at
 least the eating flee probability, so each level's operator is a
 contraction with a unique fixed point).  For Chansey with 30 balls,
@@ -581,7 +587,7 @@ Professor Rex's lookup tables for Chansey are exactly optimal: all 30
 rows of his flee-125 table ($\sigma_{n,3}$) and all 6 rows of his early
 Chansey table ($\sigma_{n,2}$, $n \le 6$) coincide with the certified
 optimal strings, and his simulated values agree with the exact ones to
-within $\tableTwoMaxDiff$ (see \S\ref{sec:benchmarks}).  His headline
+within \tableTwoMaxDiff{} (see \S\ref{sec:benchmarks}).  His headline
 ``$19.08\%$'' is exactly $V^{*} = \numPomdpThirty\%$.
 \end{corollary}
 
@@ -605,19 +611,20 @@ probabilities, flee probabilities) agree with the exact rationals of
 Table~\ref{tab:primitives} to within $10^{-15}$ (his code evaluates the
 same integer formulas in floating point).  On fixed patterns without
 restarts his \code{pattern\_odds\_catch} agrees with our exact evaluator
-to within $\maxRZeroDiff$ on every tested pattern, confirming that his
+to within \maxRZeroDiff{} on every tested pattern, confirming that his
 transition model for bait, balls and single-terminal-rock lines is exact.
 Running his simulator in its lookup-table mode (\code{r=3}) on the
-optimal strategy reproduces $\rexSimFullPolicy\%$, matching
-Theorem~\ref{thm:main} to $\fullPolicyDiff$ --- i.e.\ his published
-19.08\% was a correctly simulated value of what we now know to be the
-exactly optimal strategy.
+optimal strategy reproduces $\rexSimFullPolicy\%$, with an absolute
+discrepancy of \fullPolicyDiff{} from Theorem~\ref{thm:main} ---
+bit-for-bit agreement in double precision: his published 19.08\% was a
+correctly simulated value of what we now know to be the exactly optimal
+strategy.
 
 Row by row, his flee-125 lookup table matches the certified optimal
 $\sigma_{n,3}$ in \tableTwoMatches{}/30 strings with value deviations at
-most $\tableTwoMaxDiff$, and his early-Chansey table matches
+most \tableTwoMaxDiff{}, and his early-Chansey table matches
 $\sigma_{n,2}$ in \tableOneMatches{}/6 strings (max deviation
-$\tableOneMaxDiff$).
+\tableOneMaxDiff{}).
 
 \subsection{Quantifying the model errors E1/E2}
 
@@ -626,7 +633,7 @@ overstates the value because anger (and the doubled catch factor) never
 expires in his model, and because the E1 reset to \emph{base} factor is
 absent.  His published Parasect/Venomoth string (44 turns, ending
 \code{RLL}) evaluates to $\paraRexModel\%$ under his model --- matching
-his simulator to $\paraSimVsModel$ --- but to $\paraCorrected\%$ under
+his simulator to \paraSimVsModel{} --- but to $\paraCorrected\%$ under
 the true dynamics, an overstatement of $\paraDiffPP$ percentage points.
 The three-ball endgame comparison from a full bait pile (catch factor 3,
 counter 5) makes the mechanism visible:
@@ -672,8 +679,9 @@ For the player at the console, the certified optimal procedure is
 exactly Professor Rex's guide, now with a proof:
 \begin{enumerate}
 \item On encountering Chansey, look up your ball count in
-  Appendix~\ref{app:table}, column $\sigma_{n,2}$ (with 30 balls:
-  \code{TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL}).
+  Appendix~\ref{app:table}, column $\sigma_{n,2}$; with 30 balls the
+  string is\\
+  \code{TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL}.
 \item Follow the string one action per turn while the message stays
   \emph{eating}.
 \item Whenever Chansey ``is watching carefully,'' restart from the table
@@ -745,17 +753,10 @@ capture probabilities (percent) from a watching turn with $n$ balls.
 \code{L} = Safari Ball, \code{T} = bait, \code{R} = rock.  On any return
 to ``watching carefully,'' re-enter the table at the current ball count.
 
-\begin{center}
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{longtable}{r l r l r}
-\toprule
-$n$ & $\sigma_{n,2}$ (unbaited) & \% & $\sigma_{n,3}$ (baited) & \% \\
-\midrule
+{\scriptsize
+\setlength{\tabcolsep}{2.8pt}
 \input{generated/table_policy.tex}
-\bottomrule
-\end{longtable}
-\end{center}
+}
 
 \section{Reproduction}
 \label{app:repro}

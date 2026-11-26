@@ -30,7 +30,7 @@ structure Obs where
   act : Act
   shakes : Option (Fin 4)
   msg : Msg
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Hashable
 
 /-- The 16-bit `Random()` outputs consumed by one turn, as a 5-tuple
 `(flee, d₁, d₂, d₃, d₄)`: the first is the wild mon's flee roll; `d₁ … d₄` are

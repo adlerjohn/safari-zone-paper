@@ -15,3 +15,8 @@ precompileModules = true
 
 [[lean_lib]]
 name = "Safari"
+
+# Native benchmark of the certificate pipeline (not part of the proof).
+[[lean_exe]]
+name = "certbench"
+root = "CertBench"

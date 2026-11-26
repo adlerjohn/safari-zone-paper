@@ -89,4 +89,11 @@ def kernF (c : Ctx) (v : Fin 6) (a : Act) (o : Obs) (v' : Fin 6) : Rat :=
       (if (⟨.rock, none, (rockSucc c v m).2⟩ : Obs) = o ∧ idx (next c .rock o) (rockSucc c v m).1 = v'
         then rollP m else 0) + acc) 0
 
+/-- Shake-independent part of a ball transition: weight of message `m` and next
+value `v'` (the full weight for `j` shakes is `pShake (thr c.F) j` times this). -/
+def kernQ (c : Ctx) (v : Fin 6) (m : Msg) (v' : Fin 6) : Rat :=
+  if 2 ≤ c.n ∧ shakePath c.F = true ∧ (ballSucc c v).2 = m ∧
+      idx (next c .ball ⟨.ball, some 0, m⟩) (ballSucc c v).1 = v'
+  then surv (emb c v) else 0
+
 end Safari

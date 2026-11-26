@@ -224,4 +224,159 @@ theorem rew_eq {maxHP : ℕ} (hHP : 1 ≤ maxHP) (c : Ctx) (v : Fin 6) (a : Act)
     simp [this]
   · simp [rew, specTurn, rewF, stepVal]
 
+/-! ### Transition weights -/
+
+theorem ballTurn_off_cases {maxHP : ℕ} (hHP : 1 ≤ maxHP) (s : SafariState)
+    (hp : s.balls = 0 ∨ shakePath s.factor = false) (d : Draws) :
+    ballTurn chansey maxHP s d = .stuck ∨ ballTurn chansey maxHP s d = .caught := by
+  have ho := ballOdds_eq s.factor maxHP hHP
+  unfold ballTurn
+  rcases hp with hb | hp
+  · simp [hb]
+  · simp only [shakePath, decide_eq_false_iff_not, not_and_or, not_not] at hp
+    rw [ho]
+    split_ifs <;> simp_all <;> omega
+
+theorem ballPhi_contInd (c : Ctx) (o : Obs) (v' : Fin 6) (s : SafariState)
+    (x : Fin 65536) (j : ℕ) :
+    ballPhi s (contInd idx next c .ball o v') x j =
+      if hj : j < 4 then
+        (if s.balls - 1 = 0 then 0
+         else if fleeCheck s x.val then 0
+         else if (⟨.ball, some ⟨j, hj⟩,
+              (watchesCarefully chansey { s with balls := s.balls - 1 }).2⟩ : Obs) = o ∧
+            idx (next c .ball o) (watchesCarefully chansey { s with balls := s.balls - 1 }).1 = v'
+          then 1 else 0)
+      else 0 := by
+  unfold ballPhi
+  split_ifs <;> simp_all [contInd]
+
+theorem sum_flee_ite (s : SafariState) (K : ℚ) :
+    ∑ x : Fin 65536, (if fleeCheck s x.val = true then (0:ℚ) else K) =
+      ((65536 - fleeCnt s : ℕ) : ℚ) * K := by
+  have := flee_sum s (fun b => if b = true then (0:ℚ) else K)
+  simpa using this
+
+set_option maxHeartbeats 800000 in
+theorem kern_ball {maxHP : ℕ} (hHP : 1 ≤ maxHP) (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) :
+    kern (specTurn chansey maxHP) emb idx next c v .ball o v' = kernF c v .ball o v' := by
+  simp only [kern, specTurn, kernF]
+  by_cases hpath : 2 ≤ c.n ∧ shakePath c.F = true
+  · rw [if_pos hpath]
+    obtain ⟨hn, hp⟩ := hpath
+    have hb : (emb c v).balls ≠ 0 := by rw [emb_balls]; omega
+    have hb1 : (emb c v).balls - 1 ≠ 0 := by rw [emb_balls]; omega
+    have hp' : shakePath (emb c v).factor = true := by rw [emb_factor]; exact hp
+    rw [sum_ballTurn_path hHP _ hb hp']
+    simp only [ballPhi_contInd, hb1, if_false, emb_factor]
+    simp only [show (0:ℕ) < 4 from by norm_num, show (1:ℕ) < 4 from by norm_num,
+      show (2:ℕ) < 4 from by norm_num, show (3:ℕ) < 4 from by norm_num,
+      show ¬ (4:ℕ) < 4 from by norm_num, dite_true, dite_false, mul_zero, add_zero]
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum, sum_flee_ite]
+    obtain ⟨act, sh, msg⟩ := o
+    rcases sh with _ | j
+    · simp
+    · fin_cases j <;>
+        simp only [ballSucc, pShake, surv, Obs.mk.injEq, Option.some.injEq, Fin.mk.injEq,
+          Fin.isValue, emb_factor] <;>
+        simp only [true_and, false_and, and_false, ite_false, if_false, mul_zero, zero_add,
+          add_zero, zero_mul] <;>
+        split_ifs <;>
+        (try (simp (config := { decide := true }) only [false_and, and_false, true_and]
+          at *; done)) <;>
+        field_simp <;> ring
+  · rw [if_neg hpath]
+    by_cases hoff : (emb c v).balls = 0 ∨ shakePath (emb c v).factor = false
+    · have : ∀ d : Draws,
+          contInd idx next c .ball o v' (ballTurn chansey maxHP (emb c v) d) = 0 := by
+        intro d
+        rcases ballTurn_off_cases hHP _ hoff d with h | h <;> rw [h] <;> rfl
+      simp [this]
+    · -- one ball left on the shake path: the encounter ends
+      simp only [not_or, emb_balls, emb_factor, Bool.not_eq_false] at hoff
+      obtain ⟨hb, hp⟩ := hoff
+      have h2 : ¬ 2 ≤ c.n := fun h => hpath ⟨h, hp⟩
+      have hn1 : c.n = 1 := by omega
+      have hb' : (emb c v).balls ≠ 0 := by rw [emb_balls]; omega
+      have hp' : shakePath (emb c v).factor = true := by rw [emb_factor]; exact hp
+      rw [sum_ballTurn_path hHP _ hb' hp']
+      simp [ballPhi_contInd, emb_balls, hn1]
+
+theorem range5 : List.range 5 = [0, 1, 2, 3, 4] := rfl
+
+/-- Sum of a function of the flee draw and the roll over all draw vectors. -/
+theorem sum_flee_roll (s : SafariState) (H : ℕ → ℚ) :
+    ∑ d : Draws, (if fleeCheck s d.1.val = true then (0:ℚ) else H (d.2.1.val % 5)) =
+      ((65536 - fleeCnt s : ℕ) : ℚ) * (65536 ^ 3 *
+        (13108 * H 0 + 13107 * H 1 + 13107 * H 2 + 13107 * H 3 + 13107 * H 4)) := by
+  rw [Fintype.sum_prod_type]
+  have inner : ∀ x : Fin 65536,
+      ∑ y : Fin 65536 × Fin 65536 × Fin 65536 × Fin 65536,
+        (if fleeCheck s (x, y).1.val = true then (0:ℚ) else H ((x, y).2.1.val % 5)) =
+      if fleeCheck s x.val = true then 0 else 65536 ^ 3 *
+        (13108 * H 0 + 13107 * H 1 + 13107 * H 2 + 13107 * H 3 + 13107 * H 4) := by
+    intro x
+    split_ifs with hf
+    · simp
+    · simp only [Bool.false_eq_true, if_false, Fintype.sum_prod_type, sum_fin_const]
+      rw [← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, roll_sum]; ring
+  simp_rw [inner]
+  exact sum_flee_ite s _
+
+/-- Indicator that a bait roll `m` produces observation `o` and value `v'`. -/
+def baitInd (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) (m : ℕ) : ℚ :=
+  if (⟨.bait, none, (baitSucc c v m).2⟩ : Obs) = o ∧
+    idx (next c .bait o) (baitSucc c v m).1 = v' then 1 else 0
+
+/-- Indicator that a rock roll `m` produces observation `o` and value `v'`. -/
+def rockInd (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) (m : ℕ) : ℚ :=
+  if (⟨.rock, none, (rockSucc c v m).2⟩ : Obs) = o ∧
+    idx (next c .rock o) (rockSucc c v m).1 = v' then 1 else 0
+
+theorem kern_bait {maxHP : ℕ} (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) :
+    kern (specTurn chansey maxHP) emb idx next c v .bait o v' = kernF c v .bait o v' := by
+  simp only [kern, specTurn, kernF]
+  have hpt : ∀ d : Draws, contInd idx next c .bait o v' (baitTurn chansey (emb c v) d) =
+      if fleeCheck (emb c v) d.1.val = true then 0 else baitInd c v o v' (d.2.1.val % 5) := by
+    intro d
+    unfold baitTurn
+    split_ifs
+    · rfl
+    · simp only [contInd, baitInd, baitSucc, ← throwBait_mod]
+  simp_rw [hpt]
+  rw [sum_flee_roll, range5]
+  simp (config := { decide := true }) only [surv, rollP, baitInd, List.foldr_cons,
+    List.foldr_nil, if_true, if_false]
+  split_ifs <;> field_simp <;> ring
+
+theorem kern_rock {maxHP : ℕ} (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) :
+    kern (specTurn chansey maxHP) emb idx next c v .rock o v' = kernF c v .rock o v' := by
+  simp only [kern, specTurn, kernF]
+  have hpt : ∀ d : Draws, contInd idx next c .rock o v' (rockTurn chansey (emb c v) d) =
+      if fleeCheck (emb c v) d.1.val = true then 0 else rockInd c v o v' (d.2.1.val % 5) := by
+    intro d
+    unfold rockTurn
+    split_ifs
+    · rfl
+    · simp only [contInd, rockInd, rockSucc, ← throwRock_mod]
+  simp_rw [hpt]
+  rw [sum_flee_roll, range5]
+  simp (config := { decide := true }) only [surv, rollP, rockInd, List.foldr_cons,
+    List.foldr_nil, if_true, if_false]
+  split_ifs <;> field_simp <;> ring
+
+theorem kern_run {maxHP : ℕ} (c : Ctx) (v : Fin 6) (o : Obs) (v' : Fin 6) :
+    kern (specTurn chansey maxHP) emb idx next c v .run o v' = kernF c v .run o v' := by
+  simp [kern, specTurn, kernF, contInd]
+
+/-- **The closed-form kernel is the draw-counting kernel.** -/
+theorem kern_eq {maxHP : ℕ} (hHP : 1 ≤ maxHP) (c : Ctx) (v : Fin 6) (a : Act) (o : Obs)
+    (v' : Fin 6) :
+    kern (specTurn chansey maxHP) emb idx next c v a o v' = kernF c v a o v' := by
+  cases a
+  · exact kern_ball hHP c v o v'
+  · exact kern_bait c v o v'
+  · exact kern_rock c v o v'
+  · exact kern_run c v o v'
+
 end Safari

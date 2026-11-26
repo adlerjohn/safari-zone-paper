@@ -75,7 +75,8 @@ def kernF (c : Ctx) (v : Fin 6) (a : Act) (o : Obs) (v' : Fin 6) : Rat :=
     if 2 ≤ c.n ∧ shakePath c.F = true then
       match o.shakes with
       | some j =>
-        if o.act = .ball ∧ o.msg = (ballSucc c v).2 ∧ idx (next c .ball o) (ballSucc c v).1 = v'
+        if (⟨.ball, some j, (ballSucc c v).2⟩ : Obs) = o ∧
+            idx (next c .ball o) (ballSucc c v).1 = v'
         then pShake (thr c.F) j.val * surv (emb c v) else 0
       | none => 0
     else 0

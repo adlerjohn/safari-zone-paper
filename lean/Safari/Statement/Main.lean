@@ -24,6 +24,7 @@ structure Ctrl where
   factor : Nat
   mode : Msg
   pat : List Act
+  deriving DecidableEq, Hashable
 
 /-- Start of the encounter: 30 balls, base catch factor, string `table 30 F₀`. -/
 def ctrlStart : Ctrl :=

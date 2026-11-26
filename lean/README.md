@@ -1,0 +1,68 @@
+# Lean formalization: optimal Chansey capture
+
+A Lean 4 + Mathlib proof of the paper's main theorem.
+
+## Status
+
+| Milestone | Content | Status |
+|---|---|---|
+| A | Theorem over the C-level spec (`MainStatementSpec`) | **proved** (`Safari.main_spec`) |
+| B | Link from the spec to FireRed's machine code (ROM build, Thumb semantics, per-routine refinement, glue) | not started |
+
+## The statement (what to read)
+
+* `SafariCompute/Types.lean` — actions, messages, observations, draws, strategies.
+* `SafariCompute/Spec.lean` — one function per decompiled routine of
+  `pret/pokefirered` (commit `ce6406d`), with source line citations, composed
+  into `specTurn`.
+* `Safari/Statement/Game.lean` — `capW`: the probability that a strategy
+  captures within `T` turns, an exact average over all `65536^5` draw vectors
+  per turn; unmodelled behaviour (`stuck`) counts as a capture.
+* `Safari/Statement/Table.lean` — `Vstar` (exact rational) and the lookup
+  table (generated from `results/` by `tools/gen_lean_table.py`).
+* `Safari/Statement/Main.lean` — the table strategy and `MainStatementSpec`:
+
+```lean
+def MainStatementSpec : Prop :=
+  ∀ maxHP : Nat, 1 ≤ maxHP → maxHP < 65536 →
+    (∀ (σ : Strategy) (T : Nat),
+        capW (specTurn chansey maxHP) σ T [] (initState chansey 30) ≤ Vstar) ∧
+    (∀ T : Nat, Tmax ≤ T →
+        capW (specTurn chansey maxHP) tableStrategy T [] (initState chansey 30) = Vstar)
+```
+
+## The proof
+
+* `Safari/Bound/Linear.lean` — generic: any `U ≥ 0` satisfying the Bellman
+  inequality on observation contexts bounds every observable strategy at every
+  horizon (`J_le`).
+* `Safari/Bound/Instance.lean` — contexts for the encounter; closure of
+  `specTurn`.
+* `Safari/Bound/Kernel.lean` — the closed-form kernel equals the
+  draw-counting definition (`rew_eq`, `kern_eq`).
+* `SafariCompute/Cert.lean` — certificate data (unverified solvers) and the
+  checker `checkCert`.
+* `Safari/Bound/Cert.lean` — `upper_of_check`: a passing check implies the
+  bound.
+* `Safari/Lower/*` — the table strategy's exact value via a checked
+  value-and-rank certificate.
+* `Safari/Cert30.lean`, `Safari/Lower30.lean` — the two `native_decide`
+  instances; `Safari/Main.lean` — `main_spec`.
+
+`#print axioms Safari.main_spec` gives `propext`, `Classical.choice`,
+`Quot.sound`, and one auto-generated axiom per `native_decide` use (the
+30-ball certificate check, the table-strategy check, and three small
+exhaustive counts). There is no `sorry`, no `axiom`, and no `implemented_by`.
+See `TRUST.md`.
+
+## Building
+
+```bash
+cd lean
+lake exe cache get        # Mathlib cache (needs cache.mathlib.org)
+lake build                # ~30 min: the 30-ball certificate check dominates
+```
+
+The certificate check needs about 6 GB of memory. `lake build certbench` builds
+a native benchmark: `.lake/build/bin/certbench N` runs the solver and the
+checker for an `N`-ball encounter.

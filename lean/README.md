@@ -7,7 +7,9 @@ A Lean 4 + Mathlib proof of the paper's main theorem.
 | Milestone | Content | Status |
 |---|---|---|
 | A | Theorem over the C-level spec (`MainStatementSpec`) | **proved** (`Safari.main_spec`) |
-| B | Link from the spec to FireRed's machine code (ROM build, Thumb semantics, per-routine refinement, glue) | not started |
+| B1 | Build FireRed from the decompilation, check the retail SHA1, extract the routines (`tools/build_rom.sh`, `tools/extract_rom.py`) | **done** (`pokefirered.gba: OK`) |
+| B2 | Thumb semantics in Lean, validated against an emulator | not started |
+| B3 | Abstract interpreter, per-routine refinement proofs, glue to `specTurn` | not started |
 
 ## The statement (what to read)
 

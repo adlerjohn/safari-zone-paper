@@ -133,39 +133,50 @@ theorem shakeCount_le (b r1 r2 r3 r4 : Nat) : shakeCount b r1 r2 r3 r4 ≤ 4 := 
   unfold shakeCount
   split <;> (try split) <;> (try split) <;> (try split) <;> omega
 
+/-- A ball turn (`HandleAction_SafariZoneBallThrow` then `Cmd_handleballthrow`):
+the ball resolves first, so it can capture even if the flee roll succeeded;
+failing with the last ball ends the game (`battle_scripts_2.s:105-114`);
+otherwise the mon flees, or `HandleAction_WatchesCarefully` runs. -/
+def ballTurn (sp : Species) (maxHP : Nat) (s : SafariState) (d : Draws) :
+    Step SafariState :=
+  if s.balls = 0 then .stuck
+  else if ballOdds s.factor maxHP > 254 then .caught
+  else if ballOdds s.factor maxHP = 0 ∨ shakeRoot (ballOdds s.factor maxHP) = 0 then .stuck
+  else if hk : shakeCount (shakeThreshold (ballOdds s.factor maxHP))
+      d.2.1.val d.2.2.1.val d.2.2.2.1.val d.2.2.2.2.val < 4 then
+    if s.balls - 1 = 0 then .over
+    else if fleeCheck s d.1.val then .over
+    else
+      .cont ⟨.ball, some ⟨_, hk⟩,
+          (watchesCarefully sp { s with balls := s.balls - 1 }).2⟩
+        (watchesCarefully sp { s with balls := s.balls - 1 }).1
+  else .caught
+
+/-- A bait turn: the mon flees, or eats (`HandleAction_WatchesCarefully`). -/
+def baitTurn (sp : Species) (s : SafariState) (d : Draws) : Step SafariState :=
+  if fleeCheck s d.1.val then .over
+  else
+    .cont ⟨.bait, none, (watchesCarefully sp (throwBait s d.2.1.val)).2⟩
+      (watchesCarefully sp (throwBait s d.2.1.val)).1
+
+/-- A rock turn. -/
+def rockTurn (sp : Species) (s : SafariState) (d : Draws) : Step SafariState :=
+  if fleeCheck s d.1.val then .over
+  else
+    .cont ⟨.rock, none, (watchesCarefully sp (throwRock s d.2.1.val)).2⟩
+      (watchesCarefully sp (throwRock s d.2.1.val)).1
+
 /-- One turn of a Safari encounter, composed from the routines in the order the
-battle engine runs them (assumption A3): the wild mon's flee roll is made during
-action selection with the counters as they stand; the player's action resolves
-first (a ball can capture even if the flee roll succeeded; failing with the last
-ball ends the game, `battle_scripts_2.s:105-114`); then the mon flees, or
-`HandleAction_WatchesCarefully` runs. -/
+battle engine runs them (assumption A3).  The wild mon's flee roll (draw 0) is
+made during action selection with the counters as they stand at the start of
+the turn; the player's action then resolves; then the mon flees or
+`HandleAction_WatchesCarefully` runs.  Running ends the encounter. -/
 def specTurn (sp : Species) (maxHP : Nat) (s : SafariState) (a : Act) (d : Draws) :
     Step SafariState :=
-  let flee := fleeCheck s (d 0).val
   match a with
   | .run => .over
-  | .ball =>
-    if s.balls = 0 then .stuck else
-    -- `HandleAction_SafariZoneBallThrow`: `--gNumSafariBalls`
-    let s1 := { s with balls := s.balls - 1 }
-    let odds := ballOdds s.factor maxHP
-    if odds > 254 then .caught else
-    if odds = 0 ∨ shakeRoot odds = 0 then .stuck else
-    let k := shakeCount (shakeThreshold odds) (d 1).val (d 2).val (d 3).val (d 4).val
-    if hk : k < 4 then
-      if s1.balls = 0 then .over
-      else if flee then .over
-      else
-        let r := watchesCarefully sp s1
-        .cont ⟨.ball, some ⟨k, hk⟩, r.2⟩ r.1
-    else .caught
-  | .bait =>
-    if flee then .over else
-    let r := watchesCarefully sp (throwBait s (d 1).val)
-    .cont ⟨.bait, none, r.2⟩ r.1
-  | .rock =>
-    if flee then .over else
-    let r := watchesCarefully sp (throwRock s (d 1).val)
-    .cont ⟨.rock, none, r.2⟩ r.1
+  | .ball => ballTurn sp maxHP s d
+  | .bait => baitTurn sp s d
+  | .rock => rockTurn sp s d
 
 end Safari

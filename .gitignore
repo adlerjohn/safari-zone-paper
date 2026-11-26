@@ -222,3 +222,6 @@ paper/*.aux
 paper/*.log
 paper/*.out
 paper/*.toc
+
+# Lean build artifacts
+lean/.lake/

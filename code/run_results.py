@@ -43,6 +43,19 @@ def dec(x: Fraction, digits: int = 15) -> str:
     return f"{sign}{ip}." + "".join(out)
 
 
+def compact_rule(n: int) -> str:
+    """The practical rule stated in the paper's catch guide: open with two
+    baits; then, after each bait, if five or fewer balls remain throw them
+    all with the rock just before the last one, otherwise throw the next run
+    of balls (three, two, three, two, ...) and bait again."""
+    out, left, run = "TT", n, 3
+    while left > 5:
+        out += "L" * run + "T"
+        left -= run
+        run = 5 - run
+    return out + "L" * (left - 1) + "RL"
+
+
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     res: dict = {}
@@ -76,6 +89,15 @@ def main() -> None:
             "prob_frac": f"{f.numerator}/{f.denominator}",
         }
 
+    # audit item E4: angered flee probability of a base-25 species
+    e4 = flee_prob(escape_factor_init(25), ANGRY)
+    res["audit"] = {
+        "e4_escape_factor": escape_factor_init(25),
+        "e4_angry_rate": flee_rate_used(escape_factor_init(25), ANGRY) * 5,
+        "e4_angry_flee": dec(e4),
+        "e4_angry_flee_frac": f"{e4.numerator}/{e4.denominator}",
+    }
+
     # ------------------------------------------------------------------
     # 2. Closed-form benchmark policies
     # ------------------------------------------------------------------
@@ -106,14 +128,21 @@ def main() -> None:
     solver = BeliefSolver(CHANSEY_CATCH_RATE, CHANSEY_FLEE_RATE, N_BALLS,
                           full=full)
     solver.solve(verbose=True)
+    t_solve = time.time() - t0
     violations = solver.verify()
+    t_verify = time.time() - t0 - t_solve
     v_opt = solver.vwatch[(N_BALLS, base_f)]
     res["pomdp"] = {
         "optimum_30": dec(v_opt, 30),
         "optimum_30_float": float(v_opt),
         "bellman_violations": violations,
         "belief_states": len(solver.memo),
-        "solve_seconds": round(time.time() - t0, 1),
+        "solve_seconds": round(t_solve, 1),
+        "verify_seconds": round(t_verify, 1),
+        "checkpoint_factors": sorted({F for _, F in
+                                      solver.checkpoint_contexts(N_BALLS, base_f)}),
+        "equal_F2_F3": [b for b in range(1, N_BALLS + 1)
+                        if solver.vwatch[(b, 2)] == solver.vwatch[(b, 3)]],
         "vwatch_F2": {b: dec(solver.vwatch[(b, 2)])
                       for b in range(1, N_BALLS + 1)},
         "vwatch_F3": {b: dec(solver.vwatch[(b, 3)])
@@ -124,6 +153,10 @@ def main() -> None:
                        for b in range(1, N_BALLS + 1)},
     }
     assert violations == 0, "Bellman certificate failed"
+    for F in (2, 3):
+        res["pomdp"][f"compact_rule_holds_F{F}"] = [
+            b for b in range(1, N_BALLS + 1)
+            if compact_rule(b) == res["pomdp"][f"strings_F{F}"][b]]
     # exact rational of the headline number
     with open(os.path.join(OUT, "optimum_30_exact_rational.txt"), "w") as fh:
         fh.write(f"{v_opt.numerator}\n/\n{v_opt.denominator}\n")
@@ -137,9 +170,9 @@ def main() -> None:
         json.dump(table, fh, indent=1)
 
     # ------------------------------------------------------------------
-    # 5. Benchmarks against Professor Rex's simulator and tables
+    # 5. Benchmarks against Professor Rex's V6 calculator and tables
     # ------------------------------------------------------------------
-    print("benchmarking against Rex's V6 simulator ...")
+    print("benchmarking against Rex's V6 calculator ...")
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "rex_v6", os.path.join(os.path.dirname(__file__), "rex",

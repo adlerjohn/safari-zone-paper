@@ -4,7 +4,8 @@ Replays the certified optimal lookup-table policy through the
 decomp-faithful simulator and compares the sample frequency with the exact
 value.  Confirmation only -- no result in the paper depends on this run.
 
-Usage: python3 mc_confirm.py [n_encounters]
+Usage: python3 mc_confirm.py [n_encounters]   (default 10^8, as in the paper;
+       about 7 minutes)
 """
 import json
 import os
@@ -17,7 +18,7 @@ from faithful_sim import estimate
 OUT = os.path.join(os.path.dirname(__file__), "..", "results")
 
 
-def main(n: int = 5_000_000) -> None:
+def main(n: int = 100_000_000) -> None:
     with open(os.path.join(OUT, "optimal_policy.json")) as fh:
         raw = json.load(fh)
     table = {}
@@ -41,4 +42,4 @@ def main(n: int = 5_000_000) -> None:
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 5_000_000)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 100_000_000)

@@ -12,16 +12,25 @@ actually implement, is exactly
 
 attained by the lookup-table strategy whose opening line is
 `TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL`
-(`T` = bait, `L` = ball, `R` = rock). This certifies that the pattern
-family found empirically by Professor Rex
+(`T` = bait, `L` = ball, `R` = rock). This certifies that Professor Rex's
+Chansey tables
 ([Safari-Zone-Research](https://github.com/ProfessorRex/Safari-Zone-Research))
-is exactly optimal. A full-information relaxation gives an exact upper
-bound of 21.71 %, the price of the hidden bait counter.
+are exactly optimal. A full-information relaxation gives an exact upper
+bound of 21.71 %, the price of the hidden bait counter. "Exact" means exact
+under the standard model of i.i.d. uniform random draws; the game's real
+generator changes per-ball capture probabilities by less than 5 × 10⁻⁷
+relative (`code/lcg_check.py`).
 
-The paper also audits Professor Rex's reading of the decompiled game code:
-his central discoveries are confirmed; four errors are identified and
-quantified (most notably, the catch factor is *reset to base* when
-rock-induced anger expires — `battle_main.c:4344` in pret/pokefirered).
+The paper also audits Professor Rex's reading of the decompiled game code
+and his V6 calculator: his central discoveries are confirmed and five
+errors are identified and quantified. Most notably, the catch factor is
+*reset to base* when rock-induced anger expires (`battle_main.c:4344` in
+pret/pokefirered, E1), and the calculator treats a rock as a one-time flag
+so a second rock can never pay off (E5). Re-solving exactly for the other
+species he tabulated: his Dratini table is optimal (certified up to 22
+balls), but his Parasect/Venomoth/Seaking table is not: the optimal endgame
+throws a second rock before the final ball (gains of at most 0.047
+percentage points per row). The paper gives corrected tables.
 
 ## Layout
 
@@ -31,16 +40,25 @@ rock-induced anger expires — `battle_main.c:4344` in pret/pokefirered).
 - `code/belief_solver.py` — exact POMDP solver (branch-and-bound DP over
   belief states + a posteriori Bellman certificate)
 - `code/pattern_eval.py` — exact evaluator for pattern/lookup-table
-  policies under both the true dynamics and Rex's simulator model
-- `code/faithful_sim.py`, `code/mc_confirm.py` — decomp-faithful Monte
-  Carlo confirmation
+  policies under both the true dynamics and an exact replica of Rex's V6
+  calculator model
+- `code/faithful_sim.py`, `code/mc_confirm.py` — Monte Carlo confirmation
+  with an independent transcription of the decompiled turn loop (shares no
+  code with the exact pipeline)
+- `code/lcg_check.py` — exact check of the i.i.d. idealization against the
+  real LCG (optional; needs `numpy`)
 - `code/rex/` — vendored, unmodified copy of Professor Rex's V6 calculator
-  and his lookup tables (file renamed only for importability)
-- `code/run_results.py` — one-shot pipeline producing `results/`
+  and his lookup tables (file renamed only for importability). **Note:**
+  his repository has no license file; redistribution should be cleared with
+  the author.
+- `code/run_results.py` — Chansey pipeline producing `results/`
+- `code/run_e5.py` — exact re-solves for Dratini, Parasect/Venomoth and
+  Seaking (paper §8)
+- `code/gen_tables.py` — LaTeX tables and macros in `paper/generated/`
 - `code/tests/` — unit tests against the PDF's published values, Rex's
   code, and Monte Carlo
 - `docs/decomp_citations.md` — every mechanic with its exact
-  pret/pokefirered source location
+  pret/pokefirered source location (pinned to commit `ce6406d`)
 - `results/` — machine-readable outputs (exact values, optimal policy,
   benchmark data)
 
@@ -48,13 +66,19 @@ rock-induced anger expires — `battle_main.c:4344` in pret/pokefirered).
 
 ```bash
 cd code
-python3 run_results.py        # ~15 min: exact solves + certificate + benchmarks
-python3 mc_confirm.py         # optional: Monte Carlo confirmation
-python3 gen_tables.py         # LaTeX tables from results.json
-python3 -m pytest tests/      # unit tests (~5 s)
+python3 run_results.py         # ~18 min: Chansey solve + certificate + benchmarks
+python3 run_e5.py parasect &   # ~14 min each, 3-4 GB each; the three
+python3 run_e5.py seaking &    #   species are independent and can run
+python3 run_e5.py dratini &    #   in parallel
+wait
+python3 mc_confirm.py          # optional, ~7 min: 10^8-encounter Monte Carlo
+python3 lcg_check.py           # optional, ~2 min, needs numpy
+python3 gen_tables.py          # LaTeX tables and macros from results/
+python3 -m pytest tests/       # unit tests (~5 s)
 cd ../paper
 pdflatex main.tex && pdflatex main.tex
 ```
 
-Requirements: Python 3.10+ (standard library only; `pytest` for the
-tests), a LaTeX distribution with `pdflatex`.
+Requirements: Python 3.10+ (standard library only, except `numpy` for the
+optional `lcg_check.py` and `pytest` for the tests), a LaTeX distribution
+with `pdflatex`. Timings are for one core of a cloud container.

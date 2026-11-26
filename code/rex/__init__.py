@@ -1,6 +1,9 @@
 """Vendored copy of Professor Rex's FRLG Safari Zone calculator (V6).
 
 Source: https://github.com/ProfessorRex/Safari-Zone-Research
+        (commit 97db3d162b7e9992bb9c4f551c417cf57bd28219).
+  NOTE: that repository carries no license file.  Redistribution of these
+  files should be cleared with the author (or replaced by a fetch step).
   - frlg_safari_zone_calculator_v6.py is byte-identical to
     "FRLG OPTIMIZER/FRLG_SAFARI_ZONE_CALCULATOR - V6.py" (renamed so it can
     be imported as a Python module).
@@ -9,6 +12,8 @@ Source: https://github.com/ProfessorRex/Safari-Zone-Research
         0.4503021240234375.txt    (flee rate 125: Chansey after bait, etc.)
         0.350341796875.txt        (flee rate 100: Dratini)
         0.250244140625.txt        (flee rate 75: Parasect/Venomoth/Seaking)
+    Not vendored: "Seaking Early.txt", "VenoSect_Early.txt" (unbaited
+    flee-75 tables; superseded by the paper's corrected tables).
 """
 import ast
 import os

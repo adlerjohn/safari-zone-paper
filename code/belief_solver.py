@@ -5,11 +5,12 @@ message (watching / eating / angry) and the encounter outcome.  The belief
 over the hidden counter is therefore the decision-relevant state.
 
 Structural theorem (used heavily here, and proved in the paper):
-    During a stretch of consecutive "eating" (or "angry") turns the
-    observation sequence is constant, so an observable policy gains no
-    information until the stretch ends.  Every observable policy is hence a
-    family of action strings indexed by the (balls, catch factor) context at
-    each "watching" checkpoint.  Watching checkpoints can only recur after a
+    Between two "watching" messages the observation sequence is determined
+    by the player's own actions (eating after bait, angry after a rock), so
+    an observable policy gains no information until the next "watching".
+    At a watching checkpoint the hidden state is fully known, so some
+    optimal policy is a family of action strings indexed by the
+    (balls, catch factor) context at each checkpoint.  Watching checkpoints can only recur after a
     ball is thrown, so contexts strictly decrease in ball count, giving a
     finite exact DP over contexts with an embedded exact search over
     stretch plans.
@@ -214,11 +215,16 @@ class BeliefSolver:
         certifies the result: for every memoized state s we check
             V(s) == Q_{pi(s)}(s)   and   V(s) >= Q_a(s) for all actions a,
         where successor values use the memo when available and the (valid)
-        full-observation upper bound otherwise.  If all checks pass, V is a
-        fixed point of the Bellman operator on a closed subsystem; the
-        within-level operator is a contraction (every action leaks at least
-        the eating-flee probability), so V coincides with the unique optimal
-        value function on the explored states.  Returns #violations.
+        full-observation upper bound otherwise.  The chosen action must have
+        an exactly known successor (memoized, watching, or terminal); a chosen
+        action whose successor is only bounded counts as a violation, since
+        it would break the V <= V* half of the argument.  If all checks pass,
+        (i) V is the exact value of the extracted policy, hence V <= V*, and
+        (ii) V >= T'V for the Bellman operator T' that uses V* outside the
+        explored set, hence V >= V* (T' is monotone and a contraction: every
+        action either ends the game or survives with probability < 1).  So V
+        coincides with the optimal value on the explored states.  Returns
+        #violations.
         """
         bad = 0
         for (b, F, mode, bel), (v, act) in list(self.memo.items()):
@@ -249,9 +255,7 @@ class BeliefSolver:
                                          else self.ub(*st)), st in self.memo)
             for a, (q, is_exact) in qs.items():
                 if a == act:
-                    if is_exact and q != v:
-                        bad += 1
-                    elif not is_exact and q < v:
+                    if not is_exact or q != v:
                         bad += 1
                 elif q > v:
                     bad += 1
@@ -276,13 +280,58 @@ class BeliefSolver:
                     (b, catch_factor_after_rock(F), ANGRY, throw_update(ZERO))
                     in self.memo)
                 if a == act:
-                    if st_in_memo and q != v:
-                        bad += 1
-                    elif not st_in_memo and q < v:
+                    if not st_in_memo or q != v:
                         bad += 1
                 elif q > v:
                     bad += 1
         return bad
+
+    # ------------------------------------------------------------------
+    # Watching contexts reachable under the optimal policy
+    # ------------------------------------------------------------------
+    def checkpoint_contexts(self, b0: int, F0: int) -> set[tuple[int, int]]:
+        """All watching checkpoints (balls, F) that occur with positive
+        probability when the optimal policy is played from (b0, F0)."""
+        seen: set[tuple[int, int]] = set()
+        todo = [(b0, F0)]
+        while todo:
+            ctx = todo.pop()
+            if ctx in seen or ctx[0] == 0:
+                continue
+            seen.add(ctx)
+            b, F = ctx
+            a = self.watch_action[(b, F)]
+            if a == "ball":
+                todo.append((b - 1, F))
+                continue
+            if a == "bait":
+                node = (b, catch_factor_after_bait(F), EATING, throw_update(ZERO))
+            else:
+                node = (b, catch_factor_after_rock(F), ANGRY, throw_update(ZERO))
+            stack, visited = [node], set()
+            while stack:
+                node = stack.pop()
+                if node in visited or node[0] == 0:
+                    continue
+                visited.add(node)
+                nb, nF, mode, bel = node
+                act = self.memo[node][1]
+                if act == "ball":
+                    p_end, shifted = shift_condition(bel)
+                    if p_end > 0:
+                        exit_f = nF if mode == EATING else self.base_f
+                        todo.append((nb - 1, exit_f))
+                    if shifted is not None:
+                        stack.append((nb - 1, nF, mode, shifted))
+                elif act == "bait":
+                    cur = bel if mode == EATING else ZERO
+                    stack.append((nb, catch_factor_after_bait(nF), EATING,
+                                  throw_update(cur)))
+                else:
+                    cur = bel if mode == ANGRY else ZERO
+                    stack.append((nb, catch_factor_after_rock(nF), ANGRY,
+                                  throw_update(cur)))
+        return seen
 
     # ------------------------------------------------------------------
     # Policy extraction: optimal action string per watching context

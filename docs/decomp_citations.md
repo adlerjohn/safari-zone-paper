@@ -1,7 +1,9 @@
 # Decompilation citations (pret/pokefirered)
 
 Every game mechanic used in the paper, with its exact location in the
-pret/pokefirered decompilation (master branch, August 2026). The project
+pret/pokefirered decompilation, pinned to commit
+`ce6406d8c2eaf46d543c8a2606de0c3cb1951982` (master as of November 2026;
+line numbers re-verified against that commit). The project
 builds a byte-identical retail ROM, so these C sources are a faithful
 rendering of the shipped binary.
 
@@ -47,9 +49,9 @@ rendering of the shipped binary.
       if_random_safari_flee AI_Safari_Flee
       watch
   ```
-- `src/battle_ai_script_commands.c:330-336` (`BattleAI_SetupAIData`):
-  safari battles always use `AI_SCRIPT_SAFARI`.
-- `src/battle_ai_script_commands.c:1713-1736` (`Cmd_if_random_safari_flee`),
+- `src/battle_ai_script_commands.c:334-340` (`BattleAI_SetupAIData`,
+  assignment at line 338): safari battles always use `AI_SCRIPT_SAFARI`.
+- `src/battle_ai_script_commands.c:1804-1827` (`Cmd_if_random_safari_flee`),
   the flee check rolled during action selection (start of turn):
   ```c
   if (gBattleStruct->safariRockThrowCounter)
@@ -104,7 +106,8 @@ rendering of the shipped binary.
       if (gBattleStruct->safariRockThrowCounter == 0)
       {
           *(&gBattleStruct->safariCatchFactor) =
-              gSpeciesInfo[...].catchRate * 100 / 1275;   // RESET (E1)
+              gSpeciesInfo[GetMonData(gEnemyParty, MON_DATA_SPECIES)]
+                  .catchRate * 100 / 1275;                // RESET (E1)
           gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_MON_WATCHING;
       }
       else
@@ -120,11 +123,17 @@ rendering of the shipped binary.
   ```
   Line 4344 is the catch-factor reset on anger expiry, which contradicts
   the "never reset" claim in the Kanto Safari Zone Research PDF (error E1
-  in the paper).
+  in the paper). The species is read from `gEnemyParty`, i.e. the wild mon,
+  so the reset always restores the wild mon's own base factor.
+- Every rock doubles the factor again (cap 20) and every bait halves it
+  again (floor 3): the factor is a single mutable byte, not a pair of
+  flags as in Professor Rex's V6 calculator (errors E3 and E5 in the
+  paper).
 
 ## Ball throw
 
-- `src/battle_script_commands.c:9491-9612` (`Cmd_handleballthrow`):
+- `src/battle_script_commands.c:9463` (`Cmd_handleballthrow`; the
+  ordinary/Safari branch excerpted below spans lines 9491-9612):
   ```c
   if (gLastUsedItem == ITEM_SAFARI_BALL)
       catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;

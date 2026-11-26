@@ -13,17 +13,31 @@ below, not from the RNG stream itself).
 Policies are lookup tables {(balls, factor): action string} with
 restart-on-watching semantics -- exactly the executable form proved
 sufficient in the paper (and the form of Professor Rex's guide).
+
+Independence: this module deliberately imports nothing from the exact
+analysis (exact_model / belief_solver / pattern_eval).  Every formula is
+re-transcribed below from the decompiled C, so a transcription error in the
+exact primitives would show up as a Monte Carlo disagreement.
 """
 from __future__ import annotations
 
 import random
-
-from exact_model import (
-    catch_factor_init, escape_factor_init, safari_catch_rate,
-    shake_threshold, ball_odds,
-)
+from math import isqrt
 
 WATCHING, EATING, ANGRY = 0, 1, 2
+
+
+def _catch_factor_init(catch_rate: int) -> int:
+    # battle_main.c:2284 (and the reset at :4344)
+    return catch_rate * 100 // 1275
+
+
+def _escape_factor_init(flee_rate: int) -> int:
+    # battle_main.c:2285-2287
+    e = flee_rate * 100 // 1275
+    if e <= 1:
+        e = 2
+    return e
 
 
 class Encounter:
@@ -35,8 +49,8 @@ class Encounter:
         self.catch_rate = catch_rate
         self.balls = balls
         # battle_main.c:2282-2287
-        self.catch_factor = catch_factor_init(catch_rate)
-        self.escape_factor = escape_factor_init(flee_rate)
+        self.catch_factor = _catch_factor_init(catch_rate)
+        self.escape_factor = _escape_factor_init(flee_rate)
         self.bait_counter = 0
         self.rock_counter = 0
         # message shown by HandleAction_WatchesCarefully at the end of the
@@ -64,10 +78,12 @@ class Encounter:
     def _ball(self) -> bool:
         """battle_script_commands.c: Cmd_handleballthrow (safari branch)."""
         self.balls -= 1
-        odds = ball_odds(self.catch_factor)
+        catch_rate = self.catch_factor * 1275 // 100          # line 9497
+        max_hp = hp = 100   # full HP; the HP stat cancels exactly
+        odds = (catch_rate * 15 // 10) * (max_hp * 3 - hp * 2) // (3 * max_hp)
         if odds > 254:
             return True
-        b = shake_threshold(odds)
+        b = 1048560 // isqrt(isqrt(16711680 // odds))          # lines 9587-9588
         for _ in range(4):
             if not self._rand16() < b:
                 return False
@@ -99,7 +115,7 @@ class Encounter:
         if self.rock_counter:
             self.rock_counter -= 1
             if self.rock_counter == 0:
-                self.catch_factor = catch_factor_init(self.catch_rate)
+                self.catch_factor = _catch_factor_init(self.catch_rate)
                 self.message = WATCHING
             else:
                 self.message = ANGRY

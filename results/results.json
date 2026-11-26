@@ -92,6 +92,12 @@
    }
   }
  },
+ "audit": {
+  "e4_escape_factor": 2,
+  "e4_angry_rate": 20,
+  "e4_angry_flee": "0.200195312500000",
+  "e4_angry_flee_frac": "205/1024"
+ },
  "closed_form": {
   "balls_only_30": "0.102750528439126",
   "one_bait_then_30_balls": "0.159088987602474"
@@ -136,7 +142,38 @@
   "optimum_30_float": 0.19077934993835388,
   "bellman_violations": 0,
   "belief_states": 2529615,
-  "solve_seconds": 716.7,
+  "solve_seconds": 534.1,
+  "verify_seconds": 450.7,
+  "checkpoint_factors": [
+   2,
+   3
+  ],
+  "equal_F2_F3": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30
+  ],
   "vwatch_F2": {
    "1": "0.082984362674015",
    "2": "0.107766315724621",
@@ -264,7 +301,59 @@
    "28": "TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLLLRL",
    "29": "TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLRL",
    "30": "TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL"
-  }
+  },
+  "compact_rule_holds_F2": [
+   4,
+   5,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30
+  ],
+  "compact_rule_holds_F3": [
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30
+  ]
  },
  "benchmark": {
   "rex_catch_unbaited": 0.04903856521978889,
@@ -648,5 +737,5 @@
    }
   }
  },
- "total_seconds": 804.5
+ "total_seconds": 1062.5
 }

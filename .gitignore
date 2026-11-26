@@ -225,3 +225,7 @@ paper/*.toc
 
 # Lean build artifacts
 lean/.lake/
+
+# Generated from the ROM (copyrighted bytes)
+lean/SafariRom/Footprint.lean
+rom-build/

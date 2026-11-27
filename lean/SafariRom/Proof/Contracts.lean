@@ -1,5 +1,5 @@
 import SafariRom.Proof.Run
-import SafariRom.SymCheck
+import SafariRom.SymContracts
 import Std.Tactic.BVDecide
 
 /-!
@@ -19,9 +19,9 @@ namespace SafariRom.Sym
 
 open Thumb Gba
 
-theorem checkUmod_ok : checkUmod = true := by native_decide
+theorem checkUmod_ok : checkUmod () = true := by native_decide
 
-theorem checkDiv_ok : checkDiv = true := by native_decide
+theorem checkDiv_ok : checkDiv () = true := by native_decide
 
 /-- Symbol values for a callee run: `S = sp`, `L = lr - 1`, `T_j = r_(j+4)`. -/
 def calleeRho (g : GState) : Nat → W := fun i =>

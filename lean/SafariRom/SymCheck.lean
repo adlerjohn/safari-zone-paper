@@ -1,7 +1,5 @@
-import SafariRom.Sym
+import SafariRom.SymContracts
 import SafariRom.Routines
-import SafariRom.Footprint
-import SafariCompute.Cert
 
 /-!
 # Symbolic runs of the Safari routines (not trusted)
@@ -11,6 +9,9 @@ draw class) and the checkers that `native_decide` evaluates: the executor
 reaches the routine's return (or `SetMonData`) and the decoded RAM is what
 `SafariCompute/Spec.lean` says.
 -/
+
+/- See `SymContracts.lean`: the checkers do not run when the library loads. -/
+set_option compiler.extract_closed false
 
 namespace SafariRom.Sym
 
@@ -39,8 +40,6 @@ def baseSyms : List SymInfo :=
     { lo := 0, hi := 2 ^ 32 - 1, zmask := 0x1820A },
     byteSym, byteSym, byteSym, byteSym, byteSym,
     { lo := 1, hi := 65535 } ]
-
-def footprintArr : List (Nat × Array UInt8) := footprint.map fun p => (p.1, p.2.toArray)
 
 def mkCtx (draws : List SymInfo) (stops : List Nat) (contracts : Bool) : ExCtx where
   syms := baseSyms ++ draws
@@ -131,9 +130,14 @@ def ballCall (F j : Nat) : ExCtx × AState :=
 
 /-! ## Checkers -/
 
-def ofN (n : Nat) : AV := .val (BitVec.ofNat 32 n)
+def sizeB (n : Nat) : Bool := n = 1 || n = 2 || n = 4
+
+/-- The start state's cells are valid RAM accesses (used by the soundness proof). -/
+def cellsOK (cx : ExCtx) (A : AState) : Bool :=
+  A.cells.all fun c => ramOK cx c.addr c.size && sizeB c.size
 
 def runOK (p : ExCtx × AState) (check : AState → Bool) : Bool :=
+  cellsOK p.1 p.2 &&
   match arun p.1 fuelA p.2 with
   | some (B, n) => decide (n < fuel) && check B
   | none => false
@@ -155,7 +159,7 @@ def fleeOK (rock bait k : Nat) : Bool :=
     cellOf B (.abs sym_sAIScriptPtr) 4 =
       some (ofN (if fleeCheck ⟨0, 0, 9, bait, rock⟩ k then sym_AI_Safari_Flee else sym_AI_Safari + 5))
 
-def checkFlee : Bool :=
+def checkFlee (_ : Unit) : Bool :=
   bytes7.all fun rock => bytes7.all fun bait => (List.range 100).all fun k => fleeOK rock bait k
 
 def baitOK (bait F k : Nat) : Bool :=
@@ -163,7 +167,7 @@ def baitOK (bait F k : Nat) : Bool :=
   runOK (baitCall bait F k) fun B => atRetA B &&
     safariIs B (.lin sB 1 0) (ofN s'.factor) (.lin sE 1 0) (ofN s'.bait) (ofN s'.rock)
 
-def checkBait : Bool :=
+def checkBait (_ : Unit) : Bool :=
   bytes7.all fun bait => factorSet.all fun F => (List.range 5).all fun k => baitOK bait F k
 
 def rockOK (rock F k : Nat) : Bool :=
@@ -171,7 +175,7 @@ def rockOK (rock F k : Nat) : Bool :=
   runOK (rockCall rock F k) fun B => atRetA B &&
     safariIs B (.lin sB 1 0) (ofN s'.factor) (.lin sE 1 0) (ofN s'.bait) (ofN s'.rock)
 
-def checkRock : Bool :=
+def checkRock (_ : Unit) : Bool :=
   bytes7.all fun rock => factorSet.all fun F => (List.range 5).all fun k => rockOK rock F k
 
 def msgCode : Msg → Nat
@@ -185,14 +189,14 @@ def watchOK (rock bait F : Nat) : Bool :=
     safariIs B (.lin sB 1 0) (ofN s'.factor) (.lin sE 1 0) (ofN s'.bait) (ofN s'.rock) &&
     cellOf B (.abs (sym_gBattleCommunication + MULTISTRING_CHOOSER)) 1 = some (ofN (msgCode m))
 
-def checkWatch : Bool :=
+def checkWatch (_ : Unit) : Bool :=
   bytes7.all fun rock => bytes7.all fun bait => factorSet.all fun F => watchOK rock bait F
 
 def throwOK (balls : Nat) : Bool :=
   runOK (throwCall balls) fun B => atRetA B &&
     safariIs B (ofN (balls - 1)) (.lin sFa 1 0) (.lin sE 1 0) (.lin sBt 1 0) (.lin sRk 1 0)
 
-def checkThrow : Bool := (List.range 30).all fun b => throwOK (b + 1)
+def checkThrow (_ : Unit) : Bool := (List.range 30).all fun b => throwOK (b + 1)
 
 def ballOK (F j : Nat) : Bool :=
   runOK (ballCall F j) fun B =>
@@ -202,60 +206,9 @@ def ballOK (F j : Nat) : Bool :=
     else B.pc = ofN sym_SetMonData &&
       cellOf B (.abs sym_gBattlescriptCurrInstr) 4 = some (ofN sym_BattleScript_SuccessBallThrow)
 
-def checkBall : Bool :=
+def checkBall (_ : Unit) : Bool :=
   factorSet.all fun F => decide (ballOdds F 1 ≤ 254) && decide (0 < shakeRoot (ballOdds F 1)) &&
     decide (0 < ballOdds F 1) && (List.range 5).all fun j => ballOK F j
-
-/-! ## Contracts: the division routines on the inputs the callers use -/
-
-/-- Callee symbols: stack pointer, return address, r4–r11 at entry. -/
-def calleeSyms : List SymInfo :=
-  [{ lo := 0x03007000, hi := 0x03007E40, align := 4 }, { lo := 0, hi := 2 ^ 32 - 2, align := 2 }] ++
-    List.replicate 8 SymInfo.any
-
-def calleeCtx : ExCtx where
-  syms := calleeSyms
-  rom := footprintArr
-  code := codeRegions
-  ret := 1
-  stops := []
-  contracts := false
-  divA := []
-
-def calleeState (entry r0 r1 : Nat) : AState where
-  regs := fun j =>
-    if j = 0 then ofN r0 else if j = 1 then ofN r1
-    else if 4 ≤ j.val ∧ j.val ≤ 11 then .lin (j.val - 2) 1 0
-    else if j = 13 then .lin 0 1 0 else if j = 14 then .lin 1 1 1 else .top
-  pc := ofN entry
-  n := none
-  z := none
-  c := none
-  v := none
-  cells := []
-  ws := []
-  draws := []
-
-def stackScratch : Win → Bool
-  | .base 0 lo hi => decide (-4 ≤ lo ∧ hi ≤ 0)
-  | _ => false
-
-def calleeOK (entry r0 r1 res : Nat) : Bool :=
-  match arun calleeCtx 2000 (calleeState entry r0 r1) with
-  | some (B, n) =>
-    decide (n ≤ contractSteps) && B.pc = .lin 1 1 0 && B.regs 0 = ofN res &&
-      (List.range 8).all (fun j => B.regs (reg (j + 4)) = .lin (j + 2) 1 0) &&
-      B.regs 13 = .lin 0 1 0 && B.regs 14 = .lin 1 1 1 && B.ws.all stackScratch && B.draws.isEmpty
-  | none => false
-
-def checkUmod : Bool :=
-  [5, 100].all fun m => (List.range 65536).all fun x => calleeOK umodEntry x m (x % m)
-
-def divAs : List Nat := factorSet.map fun F => u8 (F * 1275 / 100) * 15 / 10
-
-def checkDiv : Bool :=
-  divAs.all fun a => (List.range 65535).all fun m =>
-    calleeOK divEntry (a * (m + 1)) (3 * (m + 1)) (a / 3)
 
 /-! ## Debug driver -/
 

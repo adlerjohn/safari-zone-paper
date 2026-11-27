@@ -9,7 +9,7 @@ A Lean 4 + Mathlib proof of the paper's main theorem.
 | A | Theorem over the C-level spec (`MainStatementSpec`) | **proved** (`Safari.main_spec`) |
 | B1 | Build FireRed from the decompilation, check the retail SHA1, extract the routines (`tools/build_rom.sh`, `tools/extract_rom.py`) | **done** (`pokefirered.gba: OK`) |
 | B2 | Thumb semantics in Lean (`SafariRom/Thumb.lean`), validated against unicorn, objdump and `thumb.gba` | **done** (see `TRUST.md`) |
-| B3 | Abstract interpreter, per-routine refinement proofs, glue to `specTurn` | not started |
+| B3 | The theorem over the machine code (`MainStatementRom`): symbolic executor, its soundness, per-routine proofs, glue to `main_spec` | **proved** (`Safari.main_rom`; needs the local ROM build) |
 
 ## The statement (what to read)
 
@@ -78,6 +78,46 @@ python3 tools/check_decoder.py           # decoder against objdump
 python3 tools/run_gba_tests.py           # jsmolka's thumb.gba
 python3 tools/mutants.py                 # broken models must fail a check
 ```
+
+## The theorem over the machine code (Milestone B3)
+
+`Safari/Statement/Rom.lean` states `MainStatementRom`: both clauses of
+`MainStatementSpec`, for every `mul` carry behaviour, every ROM that holds the
+cartridge's bytes in the proof footprint (`RomMatches`), and every valid
+environment (`Env.Valid`: the wild mon's maximum HP and, for each turn, the
+machine states in which the engine calls the routines). A turn is
+`turnOf (romRoutines …)`: each routine is the cartridge's machine code run on
+`stepHW` and the GBA layer (`SafariRom/Gba.lean`: `Random`, the BIOS square
+root and the species query are intercepted). See `TRUST.md` for what is
+assumed.
+
+* `SafariRom/Gba.lean`, `SafariCompute/Turn.lean`, `SafariRom/Routines.lean` —
+  the trusted definitions.
+* `SafariRom/Sym.lean` — a symbolic executor for Thumb code.
+* `SafariRom/SymContracts.lean`, `SafariRom/SymCheck.lean` — its runs on the
+  division routines and on each Safari routine (the checkers).
+* `SafariRom/Proof/` — soundness of the executor (`Run.lean`: `arun_sound`),
+  the division contracts (`Contracts.lean`), the start state and result
+  decoding (`Routine.lean`), the routine theorems (`Routines.lean`), and the
+  turn agreement (`Agree.lean`).
+* `Safari/Rom/Glue.lean`, `Safari/Rom/Main.lean` — `main_rom`, from
+  `main_spec` and the turn agreement.
+
+The ROM bytes are not in the repository. To check `main_rom`:
+
+```bash
+tools/build_rom.sh                 # rebuild FireRed, check the retail SHA1
+python3 tools/extract_rom.py       # write lean/SafariRom/Footprint.lean
+cd lean && lake build Safari.Rom.Main
+```
+
+`#print axioms Safari.main_rom` gives `main_spec`'s axioms, one per
+`native_decide` use of the checkers, and one per `bv_decide` use in the
+soundness proof (see `TRUST.md`). The build takes about 3 minutes beyond the
+Milestone A modules, almost all of it the division-contract check.
+
+`lake build symbench` builds a native benchmark of the checkers
+(`.lake/build/bin/symbench [routines] [umod] [div]`).
 
 ## Building
 

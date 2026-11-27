@@ -517,20 +517,31 @@ def spWin (cx : ExCtx) (A : AState) (lo hi : Int) : Option Win :=
 def umodEntry : Nat := sym_lib_umodsi3
 def divEntry : Nat := sym_lib_divsi3
 
+/-- The stack pointer is word aligned in `[0x03007000, 0x03007E40]` (the
+contracts' precondition). -/
+def spOK (cx : ExCtx) (A : AState) : Bool :=
+  match A.regs 13 with
+  | .lin i k o => decide (k = 1 ∧ (cx.sym i).align % 4 = 0 ∧ o.toInt % 4 = 0 ∧
+      0x03007000 ≤ (cx.sym i).lo + o.toInt ∧ (cx.sym i).hi + o.toInt ≤ 0x03007E40)
+  | _ => false
+
 /-- The result of a contracted call, if it applies. -/
 def contractResult (cx : ExCtx) (A : AState) (a : Nat) : Option W :=
+  if !spOK cx A then none else
   if a = umodEntry then
     match A.regs 0, A.regs 1 with
-    | .lin d 1 0, .val m =>
+    | .lin d k o, .val m =>
       match (cx.sym d).res with
-      | some (m', k) => if m'= m.toNat ∧ (m.toNat = 5 ∨ m.toNat = 100) ∧ (cx.sym d).hi < 65536
-          then some (BitVec.ofNat 32 k) else none
+      | some (m', r) =>
+        if k = 1 ∧ o = 0 ∧ m' = m.toNat ∧ (m.toNat = 5 ∨ m.toNat = 100) ∧ (cx.sym d).hi < 65536
+        then some (BitVec.ofNat 32 r) else none
       | none => none
     | _, _ => none
   else if a = divEntry then
     match A.regs 0, A.regs 1 with
-    | .lin i ka 0, .lin j 3 0 =>
-      if i = j ∧ cx.divA.contains ka.toNat ∧ 1 ≤ (cx.sym i).lo ∧ (cx.sym i).hi ≤ 65535
+    | .lin i ka o, .lin j k3 o2 =>
+      if i = j ∧ o = 0 ∧ k3 = 3 ∧ o2 = 0 ∧ cx.divA.contains ka.toNat ∧ 1 ≤ (cx.sym i).lo ∧
+        (cx.sym i).hi ≤ 65535
       then some (BitVec.ofNat 32 (ka.toNat / 3)) else none
     | _, _ => none
   else none

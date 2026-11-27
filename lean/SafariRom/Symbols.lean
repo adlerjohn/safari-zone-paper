@@ -8,6 +8,7 @@ def sym_lib_divsi3 : Nat := 0x081e4018  -- size 146
 def sym_lib_udivsi3 : Nat := 0x081e460c  -- size 120
 def sym_lib_modsi3 : Nat := 0x081e40f4  -- size 206
 def sym_lib_umodsi3 : Nat := 0x081e4684  -- size 192
+def sym_lib_div0 : Nat := 0x081e40ac  -- size 2
 def sym_HandleAction_ThrowBait : Nat := 0x08016b20  -- size 160
 def sym_HandleAction_ThrowRock : Nat := 0x08016bc0  -- size 160
 def sym_HandleAction_WatchesCarefully : Nat := 0x080169e8  -- size 216

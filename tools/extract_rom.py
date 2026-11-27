@@ -20,7 +20,7 @@ ROM_BASE = 0x08000000
 
 # Routines whose machine code is verified, and their callees.
 CODE = [
-    "Random", "Sqrt", "__divsi3", "__udivsi3", "__modsi3", "__umodsi3",
+    "Random", "Sqrt", "__divsi3", "__udivsi3", "__modsi3", "__umodsi3", "__div0",
     "HandleAction_ThrowBait", "HandleAction_ThrowRock",
     "HandleAction_WatchesCarefully", "HandleAction_SafariZoneBallThrow",
     "HandleAction_SafariZoneRun", "Cmd_if_random_safari_flee",

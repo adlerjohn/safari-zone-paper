@@ -8,7 +8,7 @@ A Lean 4 + Mathlib proof of the paper's main theorem.
 |---|---|---|
 | A | Theorem over the C-level spec (`MainStatementSpec`) | **proved** (`Safari.main_spec`) |
 | B1 | Build FireRed from the decompilation, check the retail SHA1, extract the routines (`tools/build_rom.sh`, `tools/extract_rom.py`) | **done** (`pokefirered.gba: OK`) |
-| B2 | Thumb semantics in Lean, validated against an emulator | not started |
+| B2 | Thumb semantics in Lean (`SafariRom/Thumb.lean`), validated against unicorn, objdump and `thumb.gba` | **done** (see `TRUST.md`) |
 | B3 | Abstract interpreter, per-routine refinement proofs, glue to `specTurn` | not started |
 
 ## The statement (what to read)
@@ -56,6 +56,28 @@ def MainStatementSpec : Prop :=
 30-ball certificate check, the table-strategy check, and three small
 exhaustive counts). There is no `sorry`, no `axiom`, and no `implemented_by`.
 See `TRUST.md`.
+
+## The Thumb model (Milestone B)
+
+* `SafariRom/Thumb.lean` — the ARM7TDMI's Thumb instruction set: decoder
+  (`decode`), hardware step (`stepHW`), strict step for proofs (`step`), runs
+  (`run`). ROM is a separate read-only argument; RAM is EWRAM and IWRAM.
+* `SafariRom/ThumbLemmas.lean` — strict steps and runs are hardware steps and
+  runs (`step_hw`, `run_strict_hw`); runs compose (`run_add`).
+* `SafariRom/Symbols.lean` — addresses of the routines and variables (from
+  `tools/extract_rom.py`).
+* `ThumbTest.lean` — the `thumbtest` executable the validation tools drive.
+
+Validation (needs `pip install unicorn==2.1.4`, `binutils-arm-none-eabi`, and
+`lake build thumbtest`):
+
+```bash
+python3 tools/diff_thumb.py              # ~435k cases against unicorn (ARMv4T)
+python3 tools/diff_thumb.py --routines rom-build/pokefirered/pokefirered.gba
+python3 tools/check_decoder.py           # decoder against objdump
+python3 tools/run_gba_tests.py           # jsmolka's thumb.gba
+python3 tools/mutants.py                 # broken models must fail a check
+```
 
 ## Building
 

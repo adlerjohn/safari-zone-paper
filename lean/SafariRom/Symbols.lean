@@ -2,18 +2,14 @@
 
 namespace SafariRom
 
-def sym_Random : Nat := 0x08044ec8  -- size 32
 def sym_Sqrt : Nat := 0x081e3b9c  -- size 4
 def sym_lib_divsi3 : Nat := 0x081e4018  -- size 146
 def sym_lib_udivsi3 : Nat := 0x081e460c  -- size 120
-def sym_lib_modsi3 : Nat := 0x081e40f4  -- size 206
 def sym_lib_umodsi3 : Nat := 0x081e4684  -- size 192
-def sym_lib_div0 : Nat := 0x081e40ac  -- size 2
 def sym_HandleAction_ThrowBait : Nat := 0x08016b20  -- size 160
 def sym_HandleAction_ThrowRock : Nat := 0x08016bc0  -- size 160
 def sym_HandleAction_WatchesCarefully : Nat := 0x080169e8  -- size 216
 def sym_HandleAction_SafariZoneBallThrow : Nat := 0x08016ac0  -- size 96
-def sym_HandleAction_SafariZoneRun : Nat := 0x08016c60  -- size 60
 def sym_Cmd_if_random_safari_flee : Nat := 0x080c91b4  -- size 156
 def sym_Cmd_handleballthrow : Nat := 0x0802d434  -- size 972
 def sym_BtlController_EmitBallThrowAnim : Nat := 0x0800e194  -- size 32
@@ -21,6 +17,16 @@ def sym_MarkBattlerForControllerExec : Nat := 0x08017248  -- size 80
 def sym_PrepareBufferDataTransfer : Nat := 0x0800d8b0  -- size 140
 def sym_sBallCatchBonuses : Nat := 0x08250892  -- size 4
 def sym_gSpeciesInfo : Nat := 0x08254784  -- size 11536
+def sym_AI_Safari : Nat := 0x081dbcd6  -- size 0
+def sym_Random : Nat := 0x08044ec8  -- size 32
+def sym_GetMonData2 : Nat := 0x0803fbe8  -- size 348
+def sym_SetMonData : Nat := 0x0804037c  -- size 338
+def sym_HandleAction_SafariZoneRun : Nat := 0x08016c60  -- size 60
+def sym_lib_div0 : Nat := 0x081e40ac  -- size 2
+def sym_AI_Safari_Flee : Nat := 0x081dbcdc  -- size 0
+def sym_BattleScript_SuccessBallThrow : Nat := 0x081d9a42  -- size 0
+def sym_BattleScript_ShakeBallThrow : Nat := 0x081d9a93  -- size 0
+def sym_gHeap : Nat := 0x02000000  -- size 0
 def sym_gRngValue : Nat := 0x03005000  -- size 4
 def sym_gBattleStruct : Nat := 0x02023fe8  -- size 4
 def sym_gNumSafariBalls : Nat := 0x02039994  -- size 1
@@ -41,5 +47,29 @@ def sym_gBattleControllerExecFlags : Nat := 0x02023bc8  -- size 4
 def sym_gActiveBattler : Nat := 0x02023bc4  -- size 1
 def sym_gBattleResults : Nat := 0x03004f90  -- size 68
 def sym_sAIScriptPtr : Nat := 0x02039a00  -- size 4
+
+/-- (address, size) of the machine code the ROM-level proof executes. -/
+def codeRegions : List (Nat × Nat) := [
+  (0x081e3b9c, 4),  -- Sqrt
+  (0x081e4018, 146),  -- __divsi3
+  (0x081e460c, 120),  -- __udivsi3
+  (0x081e4684, 192),  -- __umodsi3
+  (0x08016b20, 160),  -- HandleAction_ThrowBait
+  (0x08016bc0, 160),  -- HandleAction_ThrowRock
+  (0x080169e8, 216),  -- HandleAction_WatchesCarefully
+  (0x08016ac0, 96),  -- HandleAction_SafariZoneBallThrow
+  (0x080c91b4, 156),  -- Cmd_if_random_safari_flee
+  (0x0802d434, 972),  -- Cmd_handleballthrow
+  (0x0800e194, 32),  -- BtlController_EmitBallThrowAnim
+  (0x08017248, 80),  -- MarkBattlerForControllerExec
+  (0x0800d8b0, 140)  -- PrepareBufferDataTransfer
+]
+
+/-- (address, size) of the read-only data the proof depends on. -/
+def dataRegions : List (Nat × Nat) := [
+  (0x08250892, 4),  -- sBallCatchBonuses+0x0
+  (0x082553e0, 28),  -- gSpeciesInfo+0xc5c
+  (0x081dbcd6, 5)  -- AI_Safari+0x0
+]
 
 end SafariRom

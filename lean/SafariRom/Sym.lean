@@ -385,13 +385,25 @@ def offAV (A : AState) : Off → AV
   | .reg ro => A.get ro
   | .imm n => .val (BitVec.ofNat 32 n)
 
+/-- A mask inside a symbol's known-zero bits: the `and` is 0. -/
+def maskZero (cx : ExCtx) (m : W) (x : AV) : Bool :=
+  match x with
+  | .lin j k o => decide (k = 1 ∧ o = 0 ∧ m &&& ~~~(cx.sym j).zmask = 0)
+  | _ => false
+
+def andZero (cx : ExCtx) (a b : AV) : Bool :=
+  match a, b with
+  | .val m, x => maskZero cx m x
+  | x, .val m => maskZero cx m x
+  | _, _ => false
+
 /-- Symbolic rules for non-memory instructions with a non-concrete input. -/
 def symbolicStep (cx : ExCtx) (A : AState) (a : W) (i : Instr) : Option AState :=
   let nx (B : AState) := B.next a
   match i with
   | .shiftImm .lsl rd rs n => some (nx ((A.set rd (avShl (A.get rs) n)).noFlags))
   | .shiftImm .lsr rd rs n =>
-    some (nx ((A.set rd (if n = 0 then .top else avShr cx (A.get rs) n)).noFlags))
+    some (nx ((A.set rd (if n = 0 ∨ 32 ≤ n then .top else avShr cx (A.get rs) n)).noFlags))
   | .addSub sub rd rs op2 =>
     let r := if sub then avSub (A.get rs) (offAV A op2) else avAdd (A.get rs) (offAV A op2)
     some (nx ((A.set rd r).noFlags))
@@ -405,11 +417,8 @@ def symbolicStep (cx : ExCtx) (A : AState) (a : W) (i : Instr) : Option AState :
     some (nx { A with n := n, z := z, c := c, v := v })
   | .alu .mul rd rs => some (nx ((A.set rd (avMul (A.get rd) (A.get rs))).noFlags))
   | .alu .and rd rs =>
-    -- a mask inside a symbol's known-zero bits gives 0
-    let zero : Bool := match A.get rd, A.get rs with
-      | .val m, .lin j 1 0 | .lin j 1 0, .val m => decide (m &&& ~~~(cx.sym j).zmask = 0)
-      | _, _ => false
-    if zero then some (nx { A.set rd (.val 0) with n := some false, z := some true })
+    if andZero cx (A.get rd) (A.get rs) then
+      some (nx { A.set rd (.val 0) with n := some false, z := some true })
     else some (nx ((A.set rd .top).noFlags))
   | .hiAdd rd rs => if rd = 15 then none else some (nx (A.set rd (avAdd (A.get rd) (A.get rs))))
   | .hiMov rd rs =>
@@ -496,10 +505,13 @@ def clobberRegs (A : AState) : AState :=
   ((((A.set 1 .top).set 2 .top).set 3 .top).set 12 .top).noFlags
 
 /-- The window `[sp + lo, sp + hi)` relative to the abstract stack pointer. -/
-def spWin (A : AState) (lo hi : Int) : Option Win :=
+def spWin (cx : ExCtx) (A : AState) (lo hi : Int) : Option Win :=
   match A.regs 13 with
-  | .lin i 1 o => some (.base i (o.toInt + lo) (o.toInt + hi))
-  | .val w => if 0 ≤ w.toNat + lo then some (.abs (w.toNat + lo).toNat (w.toNat + hi).toNat) else none
+  | .lin i k o =>
+    if k = 1 ∧ 0 ≤ (cx.sym i).lo + o.toInt + lo ∧ (cx.sym i).hi + o.toInt < 2 ^ 32 ∧ lo ≤ 0 ∧ hi = 0
+    then some (.base i (o.toInt + lo) (o.toInt + hi)) else none
+  | .val w => if 0 ≤ w.toNat + lo ∧ lo ≤ 0 ∧ hi = 0
+    then some (.abs (w.toNat + lo).toNat (w.toNat + hi).toNat) else none
   | _ => none
 
 def umodEntry : Nat := sym_lib_umodsi3
@@ -540,14 +552,14 @@ def astep (cx : ExCtx) (A : AState) : Option (AState × Nat) :=
       if A.regs 0 = .val (BitVec.ofNat 32 sym_gEnemyParty) ∧
           A.regs 1 = .val (BitVec.ofNat 32 Gba.MON_DATA_SPECIES) then
         let r ← retFrom A
-        let w ← spWin A (-0x200) 0
+        let w ← spWin cx A (-0x200) 0
         let B := aforget cx (clobberRegs (A.set 0 (.val (BitVec.ofNat 32 Gba.SPECIES_CHANSEY)))) w
         return ({ B with pc := r }, 1)
       else none
     else if cx.contracts && (contractResult cx A a).isSome then do
       let res ← contractResult cx A a
       let r ← retFrom A
-      let w ← spWin A (-4) 0
+      let w ← spWin cx A (-4) 0
       let B := aforget cx (clobberRegs (A.set 0 (.val res))) w
       return ({ B with pc := r }, contractSteps)
     else do

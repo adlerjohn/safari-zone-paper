@@ -213,11 +213,20 @@ def disjWin (cx : ExCtx) (c : Cell) : Win → Bool
 def fpByte (cx : ExCtx) (a : Nat) : Option UInt8 :=
   cx.rom.findSome? fun p => if p.1 ≤ a then p.2[a - p.1]? else none
 
-def fpRead (cx : ExCtx) (a n : Nat) : Option Nat :=
-  (List.range n).foldr (fun i acc => do
-    let b ← fpByte cx (a + i)
-    let r ← acc
-    return b.toNat + 256 * r) (some 0)
+/-- The footprint as a memory (0 where unknown). -/
+def fpMem (cx : ExCtx) : Mem := fun a =>
+  match fpByte cx a.toNat with
+  | some b => b.toBitVec
+  | none => 0
+
+/-- All `n` bytes from `a` are in the footprint. -/
+def fpHas (cx : ExCtx) (a n : Nat) : Bool := (List.range n).all fun i => (fpByte cx (a + i)).isSome
+
+/-- The zero-extended value of `n` bytes at `a`. -/
+def readN (m : Mem) (a : W) : Nat → W
+  | 1 => (m a).setWidth 32
+  | 2 => (rd16 m a).setWidth 32
+  | _ => rd32 m a
 
 /-- Read `n` bytes (zero-extended). -/
 def aread (cx : ExCtx) (A : AState) (a : Addr) (n : Nat) : AV :=
@@ -227,9 +236,7 @@ def aread (cx : ExCtx) (A : AState) (a : Addr) (n : Nat) : AV :=
     match a with
     | .abs x =>
       if romOK cx a n then
-        match fpRead cx x n with
-        | some w => .val (BitVec.ofNat 32 w)
-        | none => .rng 0 (2 ^ (8 * n))
+        if fpHas cx x n then .val (readN (fpMem cx) (BitVec.ofNat 32 x) n) else .rng 0 (2 ^ (8 * n))
       else .rng 0 (2 ^ (8 * n))
     | _ => .rng 0 (2 ^ (8 * n))
 
@@ -244,7 +251,7 @@ def aforget (cx : ExCtx) (A : AState) (w : Win) : AState :=
 
 def addrOf : AV → Option Addr
   | .val w => some (.abs w.toNat)
-  | .lin i 1 off => some (.base i off.toInt)
+  | .lin i k off => if k = 1 then some (.base i off.toInt) else none
   | _ => none
 
 /-- A load of `n` bytes at an abstract address: the value, or `none` if the
@@ -546,10 +553,8 @@ def astep (cx : ExCtx) (A : AState) : Option (AState × Nat) :=
     else do
       -- fetch from the footprint code
       if !(cx.code.any fun p => p.1 ≤ a ∧ a + 2 ≤ p.1 + p.2) || a % 2 ≠ 0 then none
-      let lo ← fpByte cx a
-      let hi ← fpByte cx (a + 1)
-      let h : BitVec 16 := BitVec.ofNat 16 (lo.toNat + 256 * hi.toNat)
-      let i ← decode h
+      if !fpHas cx a 2 then none
+      let i ← decode (rd16 (fpMem cx) pcw)
       match i with
       | .swi 8 =>
         let x ← valOf (A.regs 0)

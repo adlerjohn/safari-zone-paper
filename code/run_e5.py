@@ -1,14 +1,17 @@
 """E5: Professor Rex's tables for the other species, under the true dynamics.
 
 Rex's V6 calculator represents the rock as a boolean flag: a second rock
-costs a flee roll but never doubles the catch factor again or refreshes the
-anger counter.  This script re-solves the exact POMDP for the species
-covered by his non-Chansey tables and
+costs a flee roll but never doubles the catch factor again (and, having no
+rock counter, the calculator never lets anger wear off).  This script
+re-solves the exact POMDP for the species covered by his non-Chansey tables
+(including the five other flee-125 species, for which he prescribes his
+Chansey table for baited mons) and
 
   * compares his tables row by row with the certified optimal strings, up to
     a per-species horizon H (the exact search grows roughly 1.8-2x per ball
-    level for these species, so the full 30-ball horizon is out of reach of
-    this pure-Python solver; H keeps each solve near Chansey's cost);
+    level for the flee-75 and flee-100 species, so the full 30-ball horizon
+    is out of reach of this pure-Python solver for them; H keeps each solve
+    near Chansey's cost);
   * evaluates *following his table* (re-entering it by ball count on every
     "watching") exactly under the true dynamics;
   * beyond H, for the flee-75 table, evaluates exactly an explicit improved
@@ -19,7 +22,7 @@ covered by his non-Chansey tables and
     reachable from a fresh encounter with H balls) for the appendix.
 
 Outputs results/e5_<species>.json.
-Run from code/:  python3 run_e5.py [parasect] [seaking] [dratini]
+Run from code/:  python3 run_e5.py [parasect] [seaking] [dratini] [dragonair]
 (each species is independent, so they can run as parallel processes;
 about 10-20 minutes and 2-4 GB each).
 """
@@ -45,6 +48,10 @@ SPECIES = {
     "parasect": ("Parasect / Venomoth", 75, 75, "0.250244140625.txt", 24),
     "seaking": ("Seaking", 60, 75, "0.250244140625.txt", 24),
     "dratini": ("Dratini", 45, 100, "0.350341796875.txt", 22),
+    # Rex's flee-125 table, which he also prescribes for these species
+    # (catch 45, so F0 = 3); the search is as cheap as Chansey's
+    "dragonair": ("Dragonair, Kangaskhan, Pinsir, Scyther, Tauros", 45, 125,
+                  "0.4503021240234375.txt", 30),
 }
 
 

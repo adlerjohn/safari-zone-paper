@@ -28,10 +28,14 @@ errors are identified and quantified. Most notably, the catch factor is
 *reset to base* when rock-induced anger expires (`battle_main.c:4344` in
 pret/pokefirered, E1), and the calculator treats a rock as a one-time flag
 so a second rock can never pay off (E5). Re-solving exactly for the other
-species he tabulated: his Dratini table is optimal (certified up to 22
-balls), but his Parasect/Venomoth/Seaking table is not: the optimal endgame
-throws a second rock before the final ball (gains of at most 0.047
-percentage points per row). The paper gives corrected tables.
+species he tabulated: his flee-125 table is also optimal for Dragonair,
+Kangaskhan, Pinsir, Scyther and Tauros (certified over all 30 balls), and
+his Dratini table is optimal (certified up to 22 balls), but his
+Parasect/Venomoth/Seaking tables are not: the optimal endgame throws a
+second rock before the final ball (gains of at most 0.047 percentage points
+per row), and his table for unbaited Parasect/Venomoth throws its rock one
+ball too early (up to 0.26 percentage points). The paper gives corrected
+tables.
 
 ## Layout
 
@@ -53,8 +57,10 @@ percentage points per row). The paper gives corrected tables.
   his repository has no license file; redistribution should be cleared with
   the author.
 - `code/run_results.py` — Chansey pipeline producing `results/`
-- `code/run_e5.py` — exact re-solves for Dratini, Parasect/Venomoth and
-  Seaking (paper §8)
+- `code/run_e5.py` — exact re-solves for Dratini, Parasect/Venomoth,
+  Seaking and the other flee-125 species (paper §8)
+- `code/run_e5_early.py` — Rex's tables for unbaited Parasect/Venomoth and
+  Seaking against the certified optimum (paper §8)
 - `code/gen_tables.py` — LaTeX tables and macros in `paper/generated/`
 - `code/tests/` — unit tests against the PDF's published values, Rex's
   code, and Monte Carlo
@@ -68,10 +74,12 @@ percentage points per row). The paper gives corrected tables.
 ```bash
 cd code
 python3 run_results.py         # ~18 min: Chansey solve + certificate + benchmarks
-python3 run_e5.py parasect &   # ~14 min each, 3-4 GB each; the three
-python3 run_e5.py seaking &    #   species are independent and can run
+python3 run_e5.py parasect &   # ~13-17 min each, 3-4 GB each; the four
+python3 run_e5.py seaking &    #   runs are independent and can run
 python3 run_e5.py dratini &    #   in parallel
+python3 run_e5.py dragonair &
 wait
+python3 run_e5_early.py        # <1 min: Rex's unbaited flee-75 tables
 python3 mc_confirm.py          # optional, ~7 min: 10^8-encounter Monte Carlo
 python3 lcg_check.py           # optional, ~8 min, needs numpy
 python3 gen_tables.py          # LaTeX tables and macros from results/

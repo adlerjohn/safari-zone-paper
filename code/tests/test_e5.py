@@ -61,8 +61,12 @@ def test_v6_undervalues_second_rock():
 
 def test_flee75_endgame_uses_second_rock():
     """Certified optimum for baited Parasect/Venomoth and Seaking with one
-    and two balls: RRL and RLRL, strictly better than Rex's RL and RLL."""
+    and two balls: RRL and RLRL, strictly better than Rex's RL and RLL.
+    The gain is the same for both species: they differ only in the target
+    of the E1 reset, and the two strategies differ only while the mon is
+    still angry."""
     table = rex_pkg.load_table("0.250244140625.txt")
+    gains = {1: set(), 2: set()}
     for cr in (75, 60):
         s = BeliefSolver(cr, 75, 2)
         s.solve()
@@ -76,6 +80,25 @@ def test_flee75_endgame_uses_second_rock():
             rex_true = ev.eval_string(table[b - 1][0], b, F=3,
                                       table=rex_policy)
             assert s.vwatch[(b, 3)] > rex_true
+            gains[b].add(s.vwatch[(b, 3)] - rex_true)
+    assert all(len(g) == 1 for g in gains.values()), gains
+
+
+def test_unbaited_parasect_table_throws_rock_too_early():
+    """E1/E2: with three balls V6 prefers RLLL (Rex's table for unbaited
+    Parasect/Venomoth) to LRLL, but the certified optimum is LRLL; under the
+    true dynamics, restarting on 'watching' with his rows RLL and RL, it
+    beats RLLL."""
+    s = BeliefSolver(75, 75, 3)
+    s.solve()
+    assert s.verify() == 0
+    assert s.stretch_string(3, 5) == "LRLL"
+    assert (V6.pattern_odds_catch("RLLL", 0, 75, 75, False)[0]
+            > V6.pattern_odds_catch("LRLL", 0, 75, 75, False)[0])
+    ev = PatternEvaluator(75, 75, "corrected")
+    guide = {(2, 5): "RLL", (1, 5): "RL"}
+    assert s.vwatch[(3, 5)] == ev.eval_string("LRLL", 3, F=5, table=guide)
+    assert s.vwatch[(3, 5)] > ev.eval_string("RLLL", 3, F=5, table=guide)
 
 
 def test_certificate_rejects_corrupted_values():

@@ -3,6 +3,7 @@
 Inputs : results/results.json (run_results.py, required)
          results/optimum_30_exact_rational.txt (run_results.py, required)
          results/e5_<species>.json (run_e5.py, required)
+         results/e5_early.json (run_e5_early.py, required)
          results/mc_confirmation.json (mc_confirm.py, optional)
          results/lcg_check.json (lcg_check.py, optional)
 Outputs: paper/generated/*.tex
@@ -164,7 +165,8 @@ def lcg_macros() -> None:
 
 
 def e5_outputs() -> None:
-    keys = {"parasect": "Parasect", "seaking": "Seaking", "dratini": "Dratini"}
+    keys = {"parasect": "Parasect", "seaking": "Seaking", "dratini": "Dratini",
+            "dragonair": "Dragonair"}
     e5 = {}
     for key in keys:
         with open(os.path.join(OUT, f"e5_{key}.json")) as fh:
@@ -260,6 +262,35 @@ def e5_outputs() -> None:
                      "\n\\bottomrule\n\\end{tabular}\n")
 
 
+def e5_early_macros() -> None:
+    """Rex's tables for unbaited Seaking and Parasect/Venomoth."""
+    with open(os.path.join(OUT, "e5_early.json")) as fh:
+        early = json.load(fh)
+    with open(os.path.join(PAPER, "e5early.tex"), "w") as fh:
+        for key, K in (("seaking", "Seaking"), ("parasect", "Parasect")):
+            d = early[key]
+            macro(fh, f"eFiveEarly{K}Rows", d["bait_free_rows"])
+            macro(fh, f"eFiveEarly{K}Matches", d["bait_free_matches"])
+            macro(fh, f"eFiveEarly{K}Switch", d["rex_switch_to_bait"])
+            macro(fh, f"eFiveEarly{K}OptSwitch", d["opt_switch_to_bait"])
+            macro(fh, f"eFiveEarly{K}MaxLoss", f"{d['max_loss_pp']:.4f}")
+            if "wrong_first" not in d:
+                continue
+            macro(fh, f"eFiveEarly{K}WrongFirst", d["wrong_first"])
+            macro(fh, f"eFiveEarly{K}WrongLast", d["wrong_last"])
+            macro(fh, f"eFiveEarly{K}WrongMaxLoss", f"{d['wrong_max_loss_pp']:.4f}")
+            macro(fh, f"eFiveEarly{K}WrongMaxLossN", d["wrong_max_loss_balls"])
+            macro(fh, f"eFiveEarly{K}WrongMinLoss", f"{d['wrong_min_loss_pp']:.4f}")
+            macro(fh, f"eFiveEarly{K}WrongMinLossN", d["wrong_min_loss_balls"])
+            r = d["rows"][d["wrong_max_loss_balls"] - 1]
+            macro(fh, f"eFiveEarly{K}WorstRex", f"\\texttt{{{r['rex_pattern']}}}")
+            macro(fh, f"eFiveEarly{K}WorstOpt", f"\\texttt{{{r['opt_pattern']}}}")
+            macro(fh, f"eFiveEarly{K}WorstRexVSix", pct(r["rex_v6"]))
+            macro(fh, f"eFiveEarly{K}WorstOptVSix", pct(r["opt_v6"]))
+            macro(fh, f"eFiveEarly{K}WorstRexTrue", pct(r["rex_true"]))
+            macro(fh, f"eFiveEarly{K}WorstOptTrue", pct(r["opt_value"]))
+
+
 def main() -> None:
     os.makedirs(PAPER, exist_ok=True)
     with open(os.path.join(OUT, "results.json")) as fh:
@@ -270,6 +301,7 @@ def main() -> None:
     mc_macros()
     lcg_macros()
     e5_outputs()
+    e5_early_macros()
     print("tables written to", PAPER)
 
 

@@ -40,6 +40,7 @@
 \input{generated/bench_summary.tex}
 \input{generated/headline.tex}
 \input{generated/e5.tex}
+\input{generated/e5early.tex}
 \IfFileExists{generated/mc.tex}{\input{generated/mc.tex}}{%
   \newcommand{\mcN}{--}\newcommand{\mcEstimate}{--}%
   \newcommand{\mcSE}{--}\newcommand{\mcZ}{--}}
@@ -93,11 +94,13 @@ identify five errors.  The catch factor is \emph{reset to its base value}
 when rock-induced anger expires (\code{battle\_main.c:4344}, E1), and his
 calculator represents a rock as a one-time flag, so that a second rock can
 never pay off (E5).  Re-solving exactly for the species covered by his
-other tables (certified up to \eFiveDratiniHorizon--\eFiveParasectHorizon{}
-balls), we find that his Dratini table is optimal but his table for
-Parasect, Venomoth and Seaking is not: under the true dynamics the optimal
-endgame throws a second rock before the final ball.  The gain is small, at
-most \eFiveParasectMaxGain{} percentage points per row, and we give the
+other tables (certified up to \eFiveDratiniHorizon--\eFiveDragonairHorizon{}
+balls), we find that his tables for Dratini and for the five other flee-125
+species are optimal, but his tables for Parasect, Venomoth and Seaking are
+not: under the true dynamics the optimal endgame throws a second rock before
+the final ball, and for unbaited Parasect and Venomoth his table throws its
+rock one ball too early.  The gains are small, at most
+\eFiveEarlyParasectWrongMaxLoss{} percentage points per row, and we give the
 corrected tables.
 \end{abstract}
 
@@ -154,9 +157,13 @@ Chansey and revisits it for the other species he tabulated.
   with an exact Bellman check whose soundness we prove.  Rex's Chansey
   tables are certified optimal, row by row.
 \item \textbf{Other species} (\S\ref{sec:e5}).  Exact re-solves for
-  Dratini, Parasect/Venomoth and Seaking (certified up to 22--24 balls):
-  Rex's Dratini table is optimal; his flee-75 table is not, because of E5.
-  Corrected tables are given in Appendix~\ref{app:e5}.
+  Dratini, Parasect/Venomoth and Seaking (certified up to
+  \eFiveDratiniHorizon--\eFiveParasectHorizon{} balls) and for the five
+  other flee-125 species (\eFiveDragonairHorizon{} balls): Rex's Dratini
+  table is optimal, and so is his flee-125 table for those species; his
+  flee-75 tables are not, because of E5 and, for unbaited
+  Parasect/Venomoth, E1/E2.  Corrected tables are given in
+  Appendix~\ref{app:e5}.
 \item \textbf{Benchmarks} (\S\ref{sec:benchmarks}).  Agreement of our exact
   evaluator with Rex's calculator where his model is exact, quantified
   model error where it is not, and an independently written Monte Carlo
@@ -418,7 +425,7 @@ exclusivity of eating and anger.  We found five errors.
 None of E1--E5 touches Chansey's optimal line of play
 (\S\ref{sec:results}): the optimal strings throw a single rock immediately
 before the final ball, where anger cannot expire.  E2, E1 and E5 do affect
-Rex's flee-75 table for Parasect, Venomoth and Seaking
+Rex's flee-75 tables for Parasect, Venomoth and Seaking
 (\S\ref{sec:benchmarks}--\ref{sec:e5}).
 
 \section{Exact probability primitives and closed forms}
@@ -886,7 +893,10 @@ Proposition~\ref{prop:cert}.  No result depends on the simulation.
 Rex published, besides his Chansey tables, a flee-100 table (Dratini) and a
 flee-75 table (Parasect, Venomoth, Seaking) \cite{rexrepo}.  Each is
 indexed by ball count only, and is meant for a mon that has been baited
-($F = 3$ for all these species).  We re-solved the POMDP exactly for each
+($F = 3$ for all these species).  He also prescribes his flee-125 table for
+five further species, and gives separate tables for Parasect, Venomoth and
+Seaking before their first bait; both are treated below.  We re-solved the
+POMDP exactly for each
 species (Dratini: catch 45, flee 100; Parasect/Venomoth: catch 75, flee 75;
 Seaking: catch 60, flee 75) with the same solver and certificate as for
 Chansey, which handles any number of rocks and the E1 reset.  For these
@@ -903,6 +913,22 @@ flee-100 table coincide with the optimal strings, with value deviations at
 most \eFiveDratiniMaxPubDiff.  Within the certified range his Dratini
 table, like his Chansey tables, is exactly optimal; we have not certified
 his rows for $\eFiveDratiniHorizon < n \le 30$.
+
+\paragraph{The other flee-125 species.}  Rex prescribes his flee-125 table
+not only for baited Chansey but also for Dragonair, Kangaskhan, Pinsir,
+Scyther and Tauros \cite[pp.~9--10]{rexpdf}, which have catch rate 45 and
+hence $F_0 = 3$ from the start.  They differ from a baited Chansey only in
+the target of the E1 reset ($F_0 = 3$ rather than 2), and their search is
+as cheap as Chansey's, so we solved them over the full
+\eFiveDragonairHorizon-ball horizon (\eFiveDragonairStates{} belief
+states; zero violations).  All \eFiveDragonairMatch{} rows of Rex's table
+coincide with the certified optimal strings, with value deviations at most
+\eFiveDragonairMaxPubDiff, and the certified table needs only the column
+\eFiveDragonairFactors.  Because these strings throw their single rock
+immediately before the last ball, anger never wears off under them and the
+reset target never matters: strings and values are exactly Chansey's
+$\sigma_{n,3}$.  In particular a fresh encounter with 30 balls is won with
+probability exactly $V^*$, as for Chansey.
 
 \paragraph{Parasect, Venomoth and Seaking.}  Here the certified optimum
 differs from Rex's table: \eFiveParasectMatch{} of the
@@ -936,8 +962,12 @@ against his published $\eFiveParasectTwoRexPub\%$ (and
 $\eFiveParasectTwoRexOpen\%$ if played blind).  The certified optimum is
 better still, by \eFiveParasectMinGain--\eFiveParasectMaxGain{} percentage
 points per row for Parasect/Venomoth and
-\eFiveSeakingMinGain--\eFiveSeakingMaxGain{} for Seaking.  These gains are
-small.  They are largest with few balls left and shrink as $n$ grows,
+\eFiveSeakingMinGain--\eFiveSeakingMaxGain{} for Seaking.  The two
+species' gains agree exactly, row by row: once baited, the species differ
+only in the target $F_0$ of the E1 reset, and the two strategies differ
+only while the mon is still angry from the final rock, when no reset can
+occur (if anger wears off after the rock's first ball, both restart with
+\code{RL}).  These gains are small.  They are largest with few balls left and shrink as $n$ grows,
 because the endgame is then rarely reached.
 
 Beyond the certified horizon we cannot state the optimum, but Rex's rows
@@ -946,7 +976,8 @@ his string by \code{RLRL}, and restarts into the certified table, is
 evaluated exactly to beat following his table by
 \eFiveParasectBeyondMin--\eFiveParasectBeyondMax{} percentage points for
 Parasect/Venomoth and \eFiveSeakingBeyondMin--\eFiveSeakingBeyondMax{}
-for Seaking, for $\eFiveParasectHorizon < n \le 30$.  From a fresh 30-ball
+for Seaking (again equal, for the same reason), for
+$\eFiveParasectHorizon < n \le 30$.  From a fresh 30-ball
 encounter it achieves $\eFiveParasectFreshImp\%$ for Parasect/Venomoth
 (against $\eFiveParasectFreshRex\%$ for Rex's table) and
 $\eFiveSeakingFreshImp\%$ for Seaking (against $\eFiveSeakingFreshRex\%$).
@@ -967,11 +998,35 @@ horizon).  The full corrected tables are in Appendix~\ref{app:e5}.}
 \label{tab:e5}
 \end{table}
 
-Rex also published separate ``early'' tables for unbaited Parasect/Venomoth
-and Seaking \cite{rexrepo}, which we did not re-check.
-Appendix~\ref{app:e5} gives the certified optimal strings for every
-checkpoint context reachable from a fresh encounter within the certified
-horizon, which covers both situations.
+\paragraph{Unbaited Parasect, Venomoth and Seaking.}  Until the first bait
+Rex's guide uses separate tables (his Look-up Tables 4 and 5
+\cite[pp.~12--13]{rexpdf}), and our certified tables cover this context
+too (column $\sigma_{n,F_0}$ in Appendix~\ref{app:e5}).  Both of his tables
+switch from bait-free strings to bait lines exactly where the optimum does,
+at $n = \eFiveEarlySeakingSwitch$ for Seaking and
+$n = \eFiveEarlyParasectSwitch$ for Parasect/Venomoth; from there on they
+repeat his flee-75 rows and inherit their endgame.  Below the switch the
+optimum is the same for both species: \code{RL}, then
+$\code{L}^{n-2}\code{RLL}$.  All \eFiveEarlySeakingRows{} bait-free
+Seaking rows have this form, but only the first
+\eFiveEarlyParasectMatches{} Parasect/Venomoth rows do: for
+$\eFiveEarlyParasectWrongFirst \le n \le \eFiveEarlyParasectWrongLast$ his
+strings $\code{L}^{n-3}\code{RLLL}$ throw the rock one ball too
+early.\footnote{The PDF prints success odds for these rows that are
+misaligned with the strings: for $5 \le n \le 14$ each row shows his
+calculator's value for row $n - 1$, and row 4 shows its value for
+\code{LLRLL}.  The strings agree with \code{VenoSect\_Early.txt} in
+\cite{rexrepo}.}  This is E1/E2 again: his calculator, in which anger
+never wears off, values \eFiveEarlyParasectWorstRex{} at
+$\eFiveEarlyParasectWorstRexVSix\%$ and \eFiveEarlyParasectWorstOpt{} at
+$\eFiveEarlyParasectWorstOptVSix\%$, but under the true dynamics, followed
+with restarts, they are worth $\eFiveEarlyParasectWorstRexTrue\%$ and
+$\eFiveEarlyParasectWorstOptTrue\%$.  Following his table therefore loses
+\eFiveEarlyParasectWrongMaxLoss{} percentage points at
+$n = \eFiveEarlyParasectWrongMaxLossN$, falling to
+\eFiveEarlyParasectWrongMinLoss{} at
+$n = \eFiveEarlyParasectWrongMinLossN$: the largest loss we found in any
+of his tables, though still small.
 
 \section{Practical catch guide}
 \label{sec:guide}
@@ -994,9 +1049,12 @@ Chansey is exactly Professor Rex's guide, now with a proof:
 \end{enumerate}
 Expected yield from a fresh encounter with 30 balls: $\numPomdpThirty\%$,
 a relative improvement of $\relImprovement\%$ over balls-only play.  For
-Parasect, Venomoth and Seaking use the corrected tables of
-Appendix~\ref{app:e5}; after bait, their strings throw a second rock
-before the final ball.
+Dragonair, Kangaskhan, Pinsir, Scyther and Tauros follow the same procedure
+with column $\sigma_{n,3}$ throughout; they start at $F = 3$, and from a
+fresh 30-ball encounter they are caught with the same probability.  For
+Parasect, Venomoth and Seaking use the
+corrected tables of Appendix~\ref{app:e5}; after bait, their strings throw
+a second rock before the final ball.
 
 \section{Conclusion}
 
@@ -1007,9 +1065,13 @@ tame the strategy space, an information-relaxation bound, and a certified
 exact dynamic program over \numPomdpStates{} belief states.  For Chansey,
 the community's best-known answer --- Professor Rex's bait-heavy
 lookup tables --- is exactly optimal, and its published value was correct
-to all four reported digits.  The same holds for his Dratini table within the range we could certify.
-For Parasect, Venomoth and Seaking, his calculator's one-rock model (E5)
-hid a slightly better endgame, and we supply corrected tables.
+to all four reported digits.  The same holds for his flee-125 table applied,
+as he prescribes, to Dragonair, Kangaskhan, Pinsir, Scyther and Tauros, and
+for his Dratini table within the range we could certify.  For Parasect,
+Venomoth and Seaking, his calculator's one-rock model (E5) hid a slightly
+better endgame, and its never-ending anger (E1/E2) put the rock one ball
+too early in his table for unbaited Parasect and Venomoth; we supply
+corrected tables.
 
 The main limitations are the scope of the objective (one encounter, not a
 whole Safari Game), the i.i.d.\ idealization of the generator
@@ -1138,9 +1200,13 @@ From the \code{code/} directory:
   writes \code{results/results.json}, \code{results/numbers.tex} and the
   exact rational of Theorem~\ref{thm:main}.
 \item \code{python3 run\_e5.py parasect}, \code{\ldots{} seaking},
-  \code{\ldots{} dratini} (about \eFiveMinutes{} minutes and 3--4\,GB
-  each; independent, so they can run in parallel) --- the exact re-solves
-  of \S\ref{sec:e5}; write \code{results/e5\_<species>.json}.
+  \code{\ldots{} dratini}, \code{\ldots{} dragonair} (up to about
+  \eFiveMinutes{} minutes and 3--4\,GB each; independent, so they can run
+  in parallel) --- the exact re-solves of \S\ref{sec:e5}; write
+  \code{results/e5\_<species>.json}.
+\item \code{python3 run\_e5\_early.py} (under a minute, after the
+  Parasect and Seaking re-solves) --- Rex's tables for unbaited
+  Parasect/Venomoth and Seaking; writes \code{results/e5\_early.json}.
 \item \code{python3 mc\_confirm.py} (optional, about 7 minutes for the
   default $10^8$ encounters) --- Monte Carlo confirmation.
 \item \code{python3 lcg\_check.py} (optional, needs \code{numpy}, about

@@ -127,13 +127,13 @@ rendering of the shipped binary.
   so the reset always restores the wild mon's own base factor.
 - Every rock doubles the factor again (cap 20) and every bait halves it
   again (floor 3): the factor is a single mutable byte, not a pair of
-  flags as in Professor Rex's V6 calculator (errors E3 and E5 in the
+  flags as in Professor Rex's V6 calculator (errors E3 and E4 in the
   paper).
 
 ## Ball throw
 
 - `src/battle_script_commands.c:9463` (`Cmd_handleballthrow`; the
-  ordinary/Safari branch excerpted below spans lines 9491-9612):
+  ordinary/Safari branch excerpted below spans lines 9491-9614):
   ```c
   if (gLastUsedItem == ITEM_SAFARI_BALL)
       catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;

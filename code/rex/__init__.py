@@ -7,13 +7,10 @@ Source: https://github.com/ProfessorRex/Safari-Zone-Research
   - frlg_safari_zone_calculator_v6.py is byte-identical to
     "FRLG OPTIMIZER/FRLG_SAFARI_ZONE_CALCULATOR - V6.py" (renamed so it can
     be imported as a Python module).
-  - patterns/ contains his lookup tables:
+  - patterns/ contains his two Chansey lookup tables:
         Chansey_Early.txt         (unbaited Chansey, 1-6 balls)
-        0.4503021240234375.txt    (flee rate 125: Chansey after bait, etc.)
-        0.350341796875.txt        (flee rate 100: Dratini)
-        0.250244140625.txt        (flee rate 75: Parasect/Venomoth/Seaking)
-    Not vendored: "Seaking Early.txt", "VenoSect_Early.txt" (unbaited
-    flee-75 tables; superseded by the paper's corrected tables).
+        0.4503021240234375.txt    (Chansey after bait; the calculator names
+                                   each table by the watching flee rate)
 """
 import ast
 import os
@@ -25,7 +22,7 @@ def load_table(name: str) -> list[tuple]:
     """Load one of Rex's lookup tables; row i (0-based) is for i+1 balls.
 
     Rows are `(p_success, p_failure, pattern)` in Chansey_Early.txt and
-    `(pattern, p_success, p_failure)` in the flee-rate files; both are
+    `(pattern, p_success, p_failure)` in 0.4503021240234375.txt; both are
     normalized here to (pattern, p_success, p_failure).
     """
     rows = []

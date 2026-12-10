@@ -92,12 +92,6 @@
    }
   }
  },
- "audit": {
-  "e4_escape_factor": 2,
-  "e4_angry_rate": 20,
-  "e4_angry_flee": "0.200195312500000",
-  "e4_angry_flee_frac": "205/1024"
- },
  "closed_form": {
   "balls_only_30": "0.102750528439126",
   "one_bait_then_30_balls": "0.159088987602474"
@@ -142,8 +136,8 @@
   "optimum_30_float": 0.19077934993835388,
   "bellman_violations": 0,
   "belief_states": 2529615,
-  "solve_seconds": 534.1,
-  "verify_seconds": 450.7,
+  "solve_seconds": 581.4,
+  "verify_seconds": 470.7,
   "checkpoint_factors": [
    2,
    3
@@ -712,12 +706,6 @@
     "abs_diff": 0.0
    }
   ],
-  "parasect_rll": {
-   "pattern": "TTLLTLLLTLLTLLTLLLTLLTLLTLLLTLLTLLTLLLTLLRLL",
-   "rex_sim_r0": 0.38404098185934976,
-   "rex_model_exact": 0.3840409818593497,
-   "corrected_exact": 0.38401585955085443
-  },
   "brock_3balls_from_eating": {
    "LLL": {
     "corrected": 0.203164265472874,
@@ -737,5 +725,5 @@
    }
   }
  },
- "total_seconds": 1062.5
+ "total_seconds": 1080.9
 }

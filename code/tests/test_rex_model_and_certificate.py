@@ -1,5 +1,5 @@
-"""Tests for the E5 analysis, the faithful Rex model, the strict
-certificate, the compact catch rule, and Monte Carlo independence."""
+"""Tests for the exact replica of Rex's calculator model (E2-E4), the
+strict certificate, the compact catch rule, and Monte Carlo independence."""
 import ast
 import importlib.util
 import os
@@ -10,7 +10,8 @@ from fractions import Fraction
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import rex as rex_pkg
-from belief_solver import BeliefSolver
+from belief_solver import BeliefSolver, throw_update
+from exact_model import EATING, catch_factor_after_bait
 from pattern_eval import PatternEvaluator
 from run_results import compact_rule
 
@@ -30,51 +31,33 @@ V6 = _load_v6()
 
 
 def test_rex_model_replicates_v6_on_random_patterns():
-    """1,500 random patterns, including multi-rock and bait-after-rock lines
-    and a species with F0 >= 8 (Magikarp), baited and unbaited."""
+    """750 random Chansey patterns, including multi-rock and bait-after-rock
+    lines, each evaluated baited and unbaited (1,500 comparisons)."""
     rng = random.Random(1)
     worst = 0.0
-    for cr, fr in ((30, 125), (75, 75), (60, 75), (45, 100), (255, 25)):
-        ev = PatternEvaluator(cr, fr, "rex")
-        for _ in range(150):
-            n_balls = rng.randint(1, 6)
-            p = list("L" * n_balls)
-            for _ in range(rng.randint(0, 7)):
-                p.insert(rng.randint(0, len(p)), rng.choice("TR"))
-            p = "".join(p)
-            for baited in (False, True):
-                a = V6.pattern_odds_catch(p, 0, cr, fr, baited)[0]
-                b = float(ev.eval_string(p, n_balls, baited=baited))
-                worst = max(worst, abs(a - b))
+    ev = PatternEvaluator(30, 125, "rex")
+    for _ in range(750):
+        n_balls = rng.randint(1, 6)
+        p = list("L" * n_balls)
+        for _ in range(rng.randint(0, 7)):
+            p.insert(rng.randint(0, len(p)), rng.choice("TR"))
+        p = "".join(p)
+        for baited in (False, True):
+            a = V6.pattern_odds_catch(p, 0, 30, 125, baited)[0]
+            b = float(ev.eval_string(p, n_balls, baited=baited))
+            worst = max(worst, abs(a - b))
     assert worst < 1e-14, worst
 
 
-def test_v6_undervalues_second_rock():
-    """E5: V6 treats a second rock as pure cost; the game doubles F again."""
-    ev_c = PatternEvaluator(75, 75, "corrected")
-    v6_rl = V6.pattern_odds_catch("RL", 0, 75, 75, True)[0]
-    v6_rrl = V6.pattern_odds_catch("RRL", 0, 75, 75, True)[0]
-    assert v6_rrl < v6_rl
-    assert ev_c.eval_string("RRL", 1, F=3) > ev_c.eval_string("RL", 1, F=3)
-
-
-def test_flee75_endgame_uses_second_rock():
-    """Certified optimum for baited Parasect/Venomoth and Seaking with one
-    and two balls: RRL and RLRL, strictly better than Rex's RL and RLL."""
-    table = rex_pkg.load_table("0.250244140625.txt")
-    for cr in (75, 60):
-        s = BeliefSolver(cr, 75, 2)
-        s.solve()
-        assert s.verify() == 0
-        assert s.stretch_string(1, 3) == "RRL"
-        assert s.stretch_string(2, 3) == "RLRL"
-        ev = PatternEvaluator(cr, 75, "corrected")
-        rex_policy = {(b, F): table[b - 1][0] for b in (1, 2)
-                      for F in s.factors}
-        for b in (1, 2):
-            rex_true = ev.eval_string(table[b - 1][0], b, F=3,
-                                      table=rex_policy)
-            assert s.vwatch[(b, 3)] > rex_true
+def test_v6_ignores_second_rock_doubling():
+    """E4: V6 charges a second rock its angry flee roll but does not double
+    the catch factor again (6 -> 12), so it undervalues RRL.  For Chansey
+    the second rock loses either way, so the error never matters."""
+    ev_c = PatternEvaluator(30, 125, "corrected")
+    v6_rrl = V6.pattern_odds_catch("RRL", 0, 30, 125, True)[0]
+    true_rrl = ev_c.eval_string("RRL", 1, F=3)
+    assert v6_rrl < true_rrl
+    assert true_rrl < ev_c.eval_string("RL", 1, F=3)
 
 
 def test_certificate_rejects_corrupted_values():
@@ -86,6 +69,28 @@ def test_certificate_rejects_corrupted_values():
     s.memo[key] = (v + Fraction(1, 10**6), a)
     assert s.verify() > 0
     s.memo[key] = (v - Fraction(1, 10**6), a)
+    assert s.verify() > 0
+
+
+def test_certificate_rejects_self_loop_action():
+    """Baiting a saturated pile at F = 3 returns to the same belief state.
+    Stored as the chosen action, even with the correct value, it is a
+    violation: that strategy would bait forever.  So is an action that is
+    not ball, bait or rock."""
+    s = BeliefSolver(30, 125, 4)
+    s.solve()
+    key = (3, 3, EATING, ((5, Fraction(1)),))
+    assert catch_factor_after_bait(3) == 3 and throw_update(key[3]) == key[3]
+    s.value(*key)
+    assert s.verify() == 0
+    v, a = s.memo[key]
+    assert a != "bait"
+    s.memo[key] = (v, "bait")
+    assert s.verify() > 0
+    s.memo[key] = (v, "run")
+    assert s.verify() > 0
+    s.memo[key] = (v, a)
+    s.watch_action[(3, 2)] = "run"
     assert s.verify() > 0
 
 

@@ -16,10 +16,11 @@ attained by the lookup-table strategy whose opening line is
 Chansey tables
 ([Safari-Zone-Research](https://github.com/ProfessorRex/Safari-Zone-Research))
 are exactly optimal. A full-information relaxation gives an exact upper
-bound of 21.71 %, the price of the hidden bait counter. "Exact" means exact
-under the standard model of i.i.d. uniform random draws; the game's real
-generator changes per-ball capture probabilities by less than 5 × 10⁻⁷
-relative (`code/lcg_check.py`).
+bound of 21.71 %; the gap of about 2.6 percentage points is the price of the
+hidden bait counter. "Exact" means exact under the standard model of i.i.d.
+uniform random draws; the game's real generator changes per-ball capture
+probabilities by less than 7 × 10⁻⁷ relative, for every catch factor
+(`code/lcg_check.py`).
 
 The paper also audits Professor Rex's reading of the decompiled game code
 and his V6 calculator: his central discoveries are confirmed and five
@@ -72,7 +73,7 @@ python3 run_e5.py seaking &    #   species are independent and can run
 python3 run_e5.py dratini &    #   in parallel
 wait
 python3 mc_confirm.py          # optional, ~7 min: 10^8-encounter Monte Carlo
-python3 lcg_check.py           # optional, ~2 min, needs numpy
+python3 lcg_check.py           # optional, ~8 min, needs numpy
 python3 gen_tables.py          # LaTeX tables and macros from results/
 python3 -m pytest tests/       # unit tests (~5 s)
 cd ../paper

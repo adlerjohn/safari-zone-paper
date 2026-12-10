@@ -5,9 +5,11 @@ of the LCG  x -> 1103515245 x + 24691 (mod 2^32),  output x >> 16.  Assuming
 only that the generator state is uniform when the throw starts, the exact
 capture probability is the fraction of all 2^32 states whose next four
 outputs are each below the shake threshold b.  This script counts them
-exactly and compares with the i.i.d. value (b/65536)^4 used by the analysis.
+exactly and compares with the i.i.d. value (b/65536)^4 used by the analysis,
+for every catch factor a Safari encounter can hold (2 <= F <= 20: Safari
+catch rates are at least 30, and the factor is capped at 20).
 
-Optional (needs numpy; ~2 min).  Writes results/lcg_check.json.
+Optional (needs numpy; ~8 min).  Writes results/lcg_check.json.
 Run from code/:  python3 lcg_check.py
 """
 import json
@@ -20,6 +22,7 @@ from exact_model import ball_odds, catch_prob, shake_threshold
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results")
 A, C = np.uint32(1103515245), np.uint32(24691)
+FACTORS = range(2, 21)
 
 
 def count_states(b: int) -> int:
@@ -37,11 +40,13 @@ def count_states(b: int) -> int:
 
 
 def main() -> None:
-    res = {}
-    for F in (2, 3, 6):
+    res, counted = {}, {}
+    for F in FACTORS:
         t = time.time()
         b = shake_threshold(ball_odds(F))
-        n = count_states(b)
+        if b not in counted:            # neighbouring factors can share b
+            counted[b] = count_states(b)
+        n = counted[b]
         iid = float(catch_prob(F))
         lcg = n / 2**32
         res[str(F)] = {"b": b, "states_passing": n, "iid": iid, "lcg": lcg,

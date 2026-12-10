@@ -30,8 +30,9 @@ V6 = _load_v6()
 
 
 def test_rex_model_replicates_v6_on_random_patterns():
-    """1,500 random patterns, including multi-rock and bait-after-rock lines
-    and a species with F0 >= 8 (Magikarp), baited and unbaited."""
+    """750 random patterns, including multi-rock and bait-after-rock lines
+    and a species with F0 >= 8 (Magikarp), each evaluated baited and
+    unbaited (1,500 comparisons)."""
     rng = random.Random(1)
     worst = 0.0
     for cr, fr in ((30, 125), (75, 75), (60, 75), (45, 100), (255, 25)):

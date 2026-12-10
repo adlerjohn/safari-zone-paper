@@ -133,7 +133,7 @@ rendering of the shipped binary.
 ## Ball throw
 
 - `src/battle_script_commands.c:9463` (`Cmd_handleballthrow`; the
-  ordinary/Safari branch excerpted below spans lines 9491-9612):
+  ordinary/Safari branch excerpted below spans lines 9491-9614):
   ```c
   if (gLastUsedItem == ITEM_SAFARI_BALL)
       catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;

@@ -10,6 +10,8 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Provably Optimal Capture of Chansey in the
+  Pok\'emon FireRed/LeafGreen Safari Zone}}
 \usepackage{longtable}
 
 \lstset{
@@ -84,9 +86,9 @@ whose opening line is \code{TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL}
 (\code{T}~=~bait, \code{L}~=~ball, \code{R}~=~rock).  This certifies that
 Professor Rex's Chansey tables are exactly optimal and sharpens his
 headline figure of $19.08\%$ to an exact rational.  A full-information
-relaxation yields an exact upper bound of $\numFullObsThirty\%$, the cost of
-the hidden bait counter.  We also audit Rex's reading of the decompiled
-code and his calculator.  His central discoveries are confirmed; we
+relaxation yields an exact upper bound of $\numFullObsThirty\%$; the gap
+between the two is the cost of the hidden bait counter.  We also audit
+Rex's reading of the decompiled code and his calculator.  His central discoveries are confirmed; we
 identify five errors.  The catch factor is \emph{reset to its base value}
 when rock-induced anger expires (\code{battle\_main.c:4344}, E1), and his
 calculator represents a rock as a one-time flag, so that a second rock can
@@ -105,7 +107,8 @@ The Safari Zone of \emph{Pok\'emon FireRed} and \emph{LeafGreen} (Game
 Freak, 2004) replaces ordinary battles with a minigame: each turn the
 player throws a Safari Ball, bait, or a rock, and the wild Pok\'emon may
 flee.  Chansey is the canonical hard target: it combines the lowest catch
-rate in the zone (30) with the highest flee rate (125), and it is a prized
+rate in the zone (30) with the highest flee rate (125, shared with five
+other rare species), and it is a prized
 target for shiny hunters.  A shiny appears in roughly 1 of 8192 encounters
 and is lost if it flees, so the expected number of encounters per shiny
 caught is $8192/P$ for capture probability $P$; at $P \approx 19\%$ each
@@ -286,7 +289,7 @@ $\min(v+\rho, 6) - 1 \in \{1,\dots,5\}$ further eating (resp.\ angry)
 turns.
 
 \paragraph{Ball (\code{Cmd\_handleballthrow},
-\code{battle\_script\_commands.c:9463}; Safari branch at lines 9496--9612).}
+\code{battle\_script\_commands.c:9463}; capture branch at lines 9491--9614).}
 The catch factor is converted back to a catch rate
 $\tilde C = \lfloor 1275 F / 100\rfloor$ (line 9497), the Safari Ball
 applies a $1.5\times$ multiplier (\code{sBallCatchBonuses}, line 813), and
@@ -310,24 +313,29 @@ Failing with the last ball ends the game
 (\code{battle\_scripts\_2.s:105--114}); in particular \emph{the flee roll
 of the final turn is irrelevant}.  This is the pivot of Rex's ``Brock
 strat'' \cite[p.~15]{rexpdf}: a rock thrown immediately before the last
-ball doubles its catch factor, and the resulting angry flee roll is never
-rolled.
+ball doubles its catch factor, and the resulting angry flee roll never takes
+effect (it is made at action selection, but a failed last ball ends the
+game before the mon can act).
 
 \begin{remark}[the i.i.d.\ idealization]\label{rem:rng}
 Treating successive $\Rand$ draws as i.i.d.\ uniform is the standard
 idealization (also made in \cite{rexpdf}).  The marginal statement is
 exact over the generator's full period; the joint statement is not, and
 matters most for the four shake checks of a throw, which are four
-\emph{consecutive} calls.  Assuming only that the generator state is
-uniform when a throw starts, the exact capture probability is the fraction
-of all $2^{32}$ states whose next four outputs are each below $b(F)$.  We
-counted these states exactly (\code{code/lcg\_check.py}): the relative
-difference from $(b/65536)^4$ is \lcgRelTwo, \lcgRelThree{} and
-\lcgRelSix{} for $F = 2, 3, 6$ (absolute differences at most
-\lcgMaxAbs).  The idealization therefore affects capture probabilities
-only around the seventh significant digit.  All values below called
-``exact'' are exact for the idealized model; the many further digits of
-Theorem~\ref{thm:main} are a property of that model, not of the cartridge.
+\emph{consecutive} calls.  The generator also advances once per frame, in
+the VBlank interrupt handler (\code{src/main.c:412}), so its state when a
+throw starts depends on frame timing; we assume only that this state is
+uniform.  The exact capture probability is then the fraction of all
+$2^{32}$ states whose next four outputs are each below $b(F)$.  We counted
+these states exactly for every catch factor $2 \le F \le 20$
+(\code{code/lcg\_check.py}): the relative difference from $(b/65536)^4$ is
+\lcgRelTwo, \lcgRelThree{} and \lcgRelSix{} for $F = 2, 3, 6$, the factors
+of Chansey's optimal play, and at most \lcgMaxRel{} in magnitude for any
+$F$ (absolute differences at most \lcgMaxAbs).  The idealization therefore
+affects capture probabilities only around the seventh significant digit.
+All values below called ``exact'' are exact for the idealized model; the
+many further digits of Theorem~\ref{thm:main} are a property of that
+model, not of the cartridge.
 \end{remark}
 
 \section{Audit of Professor Rex's code analysis}
@@ -371,7 +379,10 @@ exclusivity of eating and anger.  We found five errors.
   would compute \code{int(factor * 0.5 * bait)}, which for \code{bait} $=2$
   even returns the unmodified factor, but it is only ever called with
   \code{bait} $\in \{0,1\}$).  The game halves on every bait down to the
-  floor of 3.  For every species in Rex's tables ($F_0 \le 7$) any bait
+  floor of 3.  (Rex's text has this right --- ``The catch factor can be
+  influenced by multiple baits, or rocks'' \cite[p.~2]{rexpdf} --- so E3
+  and E5 are limitations of the calculator's state, not misreadings of the
+  code.)  For every species in Rex's tables ($F_0 \le 7$) any bait
   sequence ends at $F=3$, so no published number is affected; for species
   with $F_0 \ge 8$ multi-bait lines would be misvalued.
 \item[E4 (angered flee chart, base rate 25).]  The PDF's flee-rate chart
@@ -380,16 +391,25 @@ exclusivity of eating and anger.  We found five errors.
   factor is already floored to 2 at encounter, and anger doubles the
   \emph{stored} value: $\min(2\cdot 2, 20) = 4$, a nominal
   $\eFourRate\%$, i.e.\ exactly $\eFourFrac = \eFourPct\%$ by
-  \eqref{eq:mod100}.  (A minor typo also inverts a fraction in the flee
-  pseudocode: the factor is $\lfloor R \cdot 100/1275 \rfloor$, not
-  $R \cdot 1275/100$.)
+  \eqref{eq:mod100}.  The chart entry is what the PDF's flee pseudocode
+  computes: it applies the floor of 2 \emph{after} the anger or eating
+  multiplier (``flee factor to use = max(modified flee factor, 2)''),
+  whereas the game applies it once, to the stored factor at encounter, and
+  floors the eating level separately at 1
+  (\code{battle\_ai\_script\_commands.c:1814--1819}).  Read literally, the
+  pseudocode would also floor the eating level at 2, contradicting the
+  chart's own baited value of 1 (5\%).  (A minor typo also inverts a
+  fraction in the same pseudocode: the factor is
+  $\lfloor R \cdot 100/1275 \rfloor$, not $R \cdot 1275/100$.)
 \item[E5 (a rock is a flag in the calculator).]  Likewise the calculator
   records only \emph{whether} a rock has been thrown.  A second rock
   therefore costs a flee roll at the angry rate but, unlike in the game,
-  neither doubles the catch factor again ($6 \to 12$ for a baited mon) nor
-  refreshes the anger counter.  (Relatedly, bait thrown after a rock does
-  not end anger in the calculator: once the pile is eaten the mon is angry
-  again, whereas the game zeroes the rock counter.)  Lines with two rocks
+  does not double the catch factor again ($6 \to 12$ for a baited mon),
+  and the top-up of the rock counter that it gives in the game has no
+  counterpart in a calculator without a counter (E2).  (Relatedly, bait
+  thrown after a rock does not end anger in the calculator: once the pile
+  is eaten the mon is angry again, whereas the game zeroes the rock
+  counter.)  Lines with two rocks
   can thus never look attractive in Rex's search.  For Chansey this is
   harmless --- a second rock faces a $\numFleeAngry\%$ flee roll --- but for
   the flee-75 species it hides the optimal endgame (\S\ref{sec:e5}).
@@ -405,9 +425,8 @@ Rex's flee-75 table for Parasect, Venomoth and Seaking
 \label{sec:primitives}
 
 Table~\ref{tab:primitives} evaluates the formulas of
-\S\ref{sec:mechanics} for every catch factor that Chansey reaches in
-optimal play.  All values are exact rationals whose denominators are
-powers of $2^{16}$.
+\S\ref{sec:mechanics} for the catch factors that matter for Chansey.  All
+values are exact rationals with power-of-two denominators.
 
 \begin{table}[ht]
 \centering
@@ -433,8 +452,9 @@ eating   & 10 & $6560/65536 = 0.10009766\ldots$ \\
 angry    & 90 & $58986/65536 = 0.90005493\ldots$ \\
 \bottomrule
 \end{tabular}
-\caption{Top: per-ball capture probability by catch factor (the factors
-Chansey reaches in optimal play).  Bottom: per-turn flee probability for
+\caption{Top: per-ball capture probability by catch factor ($F = 2, 3, 6$
+are the factors Chansey holds in optimal play; $F = 4$ follows a rock
+thrown at an unbaited Chansey).  Bottom: per-turn flee probability for
 Chansey ($E=9$), including the mod-100 bias \eqref{eq:mod100}.  These
 reproduce, and sharpen to exact rationals, the figures of \cite{rexpdf}.}
 \label{tab:primitives}
@@ -580,10 +600,10 @@ c(F) + (1 - c(F))(1 - f_\omega)\,
 with $V(0,\cdot) = 0$.  Here $F_T, F_R$ are the bait/rock factor updates;
 $\mathcal{T}_\omega(\beta)$ is the exact convolution of the roll
 \eqref{eq:mod5} with the bait counter --- distributed as $\beta$ if
-$\omega = $ eating and equal to 0 otherwise, since a bait zeroes the rock
-counter --- followed by the cap at 6 and the decrement; $\mathcal{R}_\omega$
-is defined symmetrically.  The $L$-branch expectation runs over the
-observed decrement: with probability $\beta(1)$ the mon switches to
+$\omega = $ eating and equal to 0 otherwise, since at most one counter is
+active --- followed by the cap at 6 and the decrement (the bait also zeroes
+the rock counter); $\mathcal{R}_\omega$ is defined symmetrically.  The
+$L$-branch expectation runs over the observed decrement: with probability $\beta(1)$ the mon switches to
 watching (with $F' = F_0$ if $\omega =$ angry, the E1 reset), else the
 belief shifts down and renormalizes.  All coefficients are rationals with
 power-of-two denominators.
@@ -607,8 +627,9 @@ $V^{\mathrm{full}}$ is computed exactly by policy iteration \cite{puterman}
 with rational linear solves over the $\le 110$ states of each ball level
 (Chansey reaches 10 catch factors).  Within-level bait/rock transitions make
 plain backward induction inapplicable, but every bait or rock turn survives
-with probability at most $1 - 6560/65536 < 1$, so each level's operator is
-a contraction with a unique fixed point; the final policy is checked to
+with probability at most $1 - 3280/65536 < 1$ (every flee level is at
+least 1; for Chansey the bound is $1 - 6560/65536$), so each level's
+operator is a contraction with a unique fixed point; the final policy is checked to
 satisfy the Bellman equation exactly.  For Chansey with 30 balls,
 \[
 V^{\mathrm{full}} = \numFullObsThirty\% .
@@ -633,7 +654,7 @@ bait/rock turns in between.  Those turns yield no capture probability and
 reveal nothing (by Theorem~\ref{thm:normalform}(a) the messages are
 determined by the actions), so the segment is played deterministically
 and its total survival probability is a product $\lambda$ of factors
-$1 - f_\omega \le 1 - 6560/65536$, hence $\lambda < 1$.  Let $W$ be the
+$1 - f_\omega \le 1 - 3280/65536$, hence $\lambda < 1$.  Let $W$ be the
 value of the strategy's continuation from the second visit.  The value
 from the first visit is $\lambda W$.  The modified strategy that, at the
 first visit, immediately plays the continuation from the second visit
@@ -711,7 +732,8 @@ The optimal strings have a transparent structure: two opening baits
 to top up), balls in runs of 2--3 with just-in-time re-baits scheduled
 against the \emph{posterior} of the hidden pile, and a single rock
 immediately before the last ball (catch probability $\numCatchSix\%$ at
-$F = 6$, with the fatal $\numFleeAngry\%$ angry flee roll never rolled).
+$F = 6$, with the fatal $\numFleeAngry\%$ angry flee roll never taking
+effect).
 For $\ruleFromN \le n \le 30$ every optimal string is generated by a single
 rule: \emph{open with two baits; then, after each bait, if five or fewer
 balls remain throw them all with the rock just before the last one;
@@ -751,8 +773,8 @@ with the certified optimal strings, and his calculated values agree with
 the exact ones to within \tableTwoMaxDiff{} (see \S\ref{sec:benchmarks}).
 For $n \ge \equalFromN$ the unbaited and baited contexts have identical
 optimal strings and values, so these two tables cover the whole optimal
-policy.  His headline ``$19.08\%$'' is exactly
-$V^{*} = \numPomdpThirty\%$.
+policy.  His headline ``$19.08\%$'' is $V^{*} = \numPomdpThirty\%$
+correctly rounded.
 \end{corollary}
 
 The identity $\sigma_{n,2} = \sigma_{n,3}$ for $n \ge \equalFromN$ has a
@@ -790,10 +812,12 @@ our exact evaluator to within \maxRZeroDiff{} on the benchmark patterns
 (balls only: $\ballsOnlyRexSim\%$), confirming that his transition model for
 bait, balls and single-terminal-rock lines is exact.  We also implemented
 his model (flags for bait and rock, E2/E3/E5) exactly; it matches his code
-on 1{,}500 random patterns, including multi-rock lines, in the test suite.
+on 750 random patterns (including multi-rock lines), each evaluated from
+both an unbaited and a baited start, in the test suite.
 Running his calculator in its lookup-table mode (\code{r=3}) on the optimal
-strategy gives $\rexSimFullPolicy\%$, an absolute discrepancy of
-\fullPolicyDiff{} from Theorem~\ref{thm:main}: his published 19.08\% was a
+strategy gives $\rexSimFullPolicy\%$, which equals $V^*$ of
+Theorem~\ref{thm:main} rounded to double precision (difference
+\fullPolicyDiff): his published 19.08\% was a
 correct value of what we now know to be the exactly optimal strategy.
 
 Row by row, his flee-125 lookup table matches the certified optimal
@@ -969,9 +993,10 @@ Chansey is exactly Professor Rex's guide, now with a proof:
   more than one.
 \end{enumerate}
 Expected yield from a fresh encounter with 30 balls: $\numPomdpThirty\%$,
-a $\relImprovement\%$ relative improvement over balls-only play.  For
+a relative improvement of $\relImprovement\%$ over balls-only play.  For
 Parasect, Venomoth and Seaking use the corrected tables of
-Appendix~\ref{app:e5}, which do throw a second rock.
+Appendix~\ref{app:e5}; after bait, their strings throw a second rock
+before the final ball.
 
 \section{Conclusion}
 
@@ -980,7 +1005,7 @@ observable stochastic control problem whose exact solution needs integer
 transition laws recovered from a decompilation, a normal-form theorem to
 tame the strategy space, an information-relaxation bound, and a certified
 exact dynamic program over \numPomdpStates{} belief states.  For Chansey,
-the community's best-known empirical answer --- Professor Rex's bait-heavy
+the community's best-known answer --- Professor Rex's bait-heavy
 lookup tables --- is exactly optimal, and its published value was correct
 to all four reported digits.  The same holds for his Dratini table within the range we could certify.
 For Parasect, Venomoth and Seaking, his calculator's one-rock model (E5)
@@ -1043,8 +1068,9 @@ decompilation that made exactness possible.
 \section{The certified optimal lookup table for Chansey}
 \label{app:table}
 
-$\sigma_{n,2}$: use when Chansey's catch factor is 2 (it has never eaten
-bait); $\sigma_{n,3}$: use when it is 3 (after bait).  Values are exact
+$\sigma_{n,2}$: use when Chansey's catch factor is 2 (no bait since the
+encounter began or since anger last wore off); $\sigma_{n,3}$: use when it
+is 3 (after bait).  Values are exact
 capture probabilities (percent) from a watching turn with $n$ balls.
 \code{L} = Safari Ball, \code{T} = bait, \code{R} = rock.  On any return
 to ``watching carefully,'' re-enter the table at the current ball count.
@@ -1118,7 +1144,7 @@ From the \code{code/} directory:
 \item \code{python3 mc\_confirm.py} (optional, about 7 minutes for the
   default $10^8$ encounters) --- Monte Carlo confirmation.
 \item \code{python3 lcg\_check.py} (optional, needs \code{numpy}, about
-  2 minutes) --- the generator check of Remark~\ref{rem:rng}.
+  8 minutes) --- the generator check of Remark~\ref{rem:rng}.
 \item \code{python3 gen\_tables.py} --- writes the tables and macros in
   \code{paper/generated/} from the results above.
 \item \code{python3 -m pytest tests/} --- unit tests: primitives against

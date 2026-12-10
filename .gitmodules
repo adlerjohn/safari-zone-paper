@@ -1,0 +1,3 @@
+[submodule "code/rex/upstream"]
+	path = code/rex/upstream
+	url = https://github.com/ProfessorRex/Safari-Zone-Research.git

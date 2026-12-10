@@ -774,13 +774,13 @@ flee protection it buys.
 
 \subsection{Reproducing and cross-validating Professor Rex's calculator}
 
-We vendored Rex's V6 calculator \cite{rexrepo} without modification (the
-file is renamed only so that it can be imported) and ran it on the
-policies of Table~\ref{tab:values}.  Despite the word ``simulation'' in
-\cite{rexpdf}, the calculator is not a Monte Carlo simulator: it evaluates
-a pattern by exact recursive enumeration of bait rolls and outcomes, in
-floating point.  Agreement to double precision with an exact evaluator is
-therefore the expected outcome where the two models coincide.  His
+We ran Rex's V6 calculator \cite{rexrepo}, unmodified and pinned to the
+cited commit, on the policies of Table~\ref{tab:values}.  Despite the word
+``simulation'' in \cite{rexpdf}, the calculator is not a Monte Carlo
+simulator: it evaluates a pattern by exact recursive enumeration of bait
+rolls and outcomes, in floating point.  Agreement to double precision
+with an exact evaluator is therefore the expected outcome where the two
+models coincide.  His
 per-primitive values (catch probabilities, flee probabilities) agree with
 the exact rationals of Table~\ref{tab:primitives} to within $10^{-15}$.  On
 fixed patterns without restarts his \code{pattern\_odds\_catch} agrees with
@@ -888,11 +888,12 @@ The main limitations are the scope of the objective (one encounter, not a
 whole Safari Game) and the i.i.d.\ idealization of the generator
 (Remark~\ref{rem:rng}).
 
-\paragraph{Artifact.}  All code (exact solvers, evaluators, the vendored
-V6 calculator, tests) and machine-readable results accompany this paper.
-The Chansey POMDP solve takes about \pomdpSolveMinutes{} minutes in pure
-Python, plus about \pomdpVerifyMinutes{} minutes for the certificate; the
-steps that regenerate every number in this paper are listed in
+\paragraph{Artifact.}  All code (exact solvers, evaluators, tests, with
+Rex's V6 calculator pinned as a git submodule) and machine-readable results
+accompany this paper.  The Chansey POMDP solve takes about
+\pomdpSolveMinutes{} minutes in pure Python, plus about
+\pomdpVerifyMinutes{} minutes for the certificate; the steps that
+regenerate every number in this paper are listed in
 Appendix~\ref{app:repro}.
 
 \paragraph{Acknowledgments.}  Professor Rex (Rex\_PHD) for the research
@@ -961,11 +962,12 @@ For $n \ge \equalFromN$ the two columns coincide:
 \section{Reproduction}
 \label{app:repro}
 
-From the \code{code/} directory:
+After fetching Rex's repository (\code{git submodule update -{}-init}),
+from the \code{code/} directory:
 \begin{enumerate}
 \item \code{python3 run\_results.py} (about \pipelineMinutes{} minutes) ---
   solves the full-observation MDP and the Chansey POMDP exactly, runs the
-  Bellman certificate, benchmarks against the vendored V6 calculator, and
+  Bellman certificate, benchmarks against Rex's V6 calculator, and
   writes \code{results/results.json}, \code{results/numbers.tex} and the
   exact rational of Theorem~\ref{thm:main}.
 \item \code{python3 mc\_confirm.py} (optional, about 7 minutes for the

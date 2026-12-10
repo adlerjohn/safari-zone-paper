@@ -43,10 +43,10 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
   code with the exact pipeline)
 - `code/lcg_check.py` — exact check of the i.i.d. idealization against the
   real LCG (optional; needs `numpy`)
-- `code/rex/` — vendored, unmodified copy of Professor Rex's V6 calculator
-  and his two Chansey lookup tables (file renamed only for importability). **Note:**
-  his repository has no license file; redistribution should be cleared with
-  the author.
+- `code/rex/` — loader for Professor Rex's V6 calculator and his two
+  Chansey lookup tables; his repository is the git submodule
+  `code/rex/upstream`, pinned to commit `97db3d1` and used unmodified (it
+  has no license file, so it is referenced rather than copied)
 - `code/run_results.py` — Chansey pipeline producing `results/`
 - `code/gen_tables.py` — LaTeX tables and macros in `paper/generated/`
 - `code/tests/` — unit tests against the PDF's published values, Rex's
@@ -57,6 +57,13 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
   benchmark data)
 
 ## Reproduce
+
+Clone with the submodule (`git clone --recurse-submodules …`), or fetch it
+in an existing clone:
+
+```bash
+git submodule update --init
+```
 
 ```bash
 cd code

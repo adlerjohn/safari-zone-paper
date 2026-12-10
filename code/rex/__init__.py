@@ -1,21 +1,56 @@
-"""Vendored copy of Professor Rex's FRLG Safari Zone calculator (V6).
+"""Access to Professor Rex's FRLG Safari Zone calculator (V6) and tables.
 
-Source: https://github.com/ProfessorRex/Safari-Zone-Research
-        (commit 97db3d162b7e9992bb9c4f551c417cf57bd28219).
-  NOTE: that repository carries no license file.  Redistribution of these
-  files should be cleared with the author (or replaced by a fetch step).
-  - frlg_safari_zone_calculator_v6.py is byte-identical to
-    "FRLG OPTIMIZER/FRLG_SAFARI_ZONE_CALCULATOR - V6.py" (renamed so it can
-    be imported as a Python module).
-  - patterns/ contains his two Chansey lookup tables:
+Rex's repository is not copied here: it is the git submodule `upstream/`,
+pinned to commit 97db3d162b7e9992bb9c4f551c417cf57bd28219 of
+https://github.com/ProfessorRex/Safari-Zone-Research (that repository
+carries no license file, so its files are referenced, not redistributed).
+Fetch it with
+
+    git submodule update --init
+
+This module only locates and loads his files, which are used unmodified:
+  - "FRLG OPTIMIZER/FRLG_SAFARI_ZONE_CALCULATOR - V6.py", the V6 calculator
+    (loaded by path, since its file name is not a module name);
+  - two of his Chansey lookup tables in "FRLG OPTIMIZER/":
         Chansey_Early.txt         (unbaited Chansey, 1-6 balls)
         0.4503021240234375.txt    (Chansey after bait; the calculator names
                                    each table by the watching flee rate)
 """
 import ast
+import importlib.util
 import os
+import sys
 
-PATTERN_DIR = os.path.join(os.path.dirname(__file__), "patterns")
+UPSTREAM_DIR = os.path.join(os.path.dirname(__file__), "upstream")
+PATTERN_DIR = os.path.join(UPSTREAM_DIR, "FRLG OPTIMIZER")
+V6_PATH = os.path.join(PATTERN_DIR, "FRLG_SAFARI_ZONE_CALCULATOR - V6.py")
+
+_v6 = None
+
+
+def _require(path: str) -> str:
+    if not os.path.exists(path):
+        raise FileNotFoundError(
+            f"{path} is missing: Professor Rex's repository is a git "
+            "submodule; fetch it with `git submodule update --init`.")
+    return path
+
+
+def load_v6():
+    """Import Rex's V6 calculator from the submodule (once)."""
+    global _v6
+    if _v6 is None:
+        spec = importlib.util.spec_from_file_location("rex_v6",
+                                                      _require(V6_PATH))
+        mod = importlib.util.module_from_spec(spec)
+        # No __pycache__ inside the submodule: keep its checkout pristine.
+        saved, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        try:
+            spec.loader.exec_module(mod)
+        finally:
+            sys.dont_write_bytecode = saved
+        _v6 = mod
+    return _v6
 
 
 def load_table(name: str) -> list[tuple]:
@@ -26,7 +61,7 @@ def load_table(name: str) -> list[tuple]:
     normalized here to (pattern, p_success, p_failure).
     """
     rows = []
-    with open(os.path.join(PATTERN_DIR, name)) as fh:
+    with open(_require(os.path.join(PATTERN_DIR, name))) as fh:
         for line in fh:
             line = line.strip()
             if not line:

@@ -1,7 +1,6 @@
 """Tests for the exact replica of Rex's calculator model (E2-E4), the
 strict certificate, the compact catch rule, and Monte Carlo independence."""
 import ast
-import importlib.util
 import os
 import random
 import sys
@@ -17,17 +16,7 @@ from run_results import compact_rule
 
 HERE = os.path.dirname(__file__)
 
-
-def _load_v6():
-    spec = importlib.util.spec_from_file_location(
-        "rex_v6", os.path.join(HERE, "..", "rex",
-                               "frlg_safari_zone_calculator_v6.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-V6 = _load_v6()
+V6 = rex_pkg.load_v6()
 
 
 def test_rex_model_replicates_v6_on_random_patterns():

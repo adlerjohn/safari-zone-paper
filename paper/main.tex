@@ -570,8 +570,17 @@ of E1, coincides with an observed angry $\to$ watching transition.
 (c) By (a), a bait or rock turn never ends with \emph{watching}, so the
 turn preceding any checkpoint other than the first is a ball turn.
 
-(d) By (b) the conditional distribution of the future given the history
-at a checkpoint depends only on $(n,F)$, so the optimal continuation value
+(d) First, an optimal strategy exists.  Within a ball level only baits
+and rocks are thrown; five throws of one kind in a row fix its counter at
+5 whatever it held, and a throw of the other kind restarts the count from
+0, so, level by level and with finitely many catch factors, only finitely
+many belief states are reachable from a checkpoint.  Every turn risks a
+flee with probability at least $3280/65536$ by \eqref{eq:mod100}, since
+every flee level is at least 1.  Bait and rock turns stay in the level
+and a ball turn leaves it, so each level is a finite MDP whose Bellman
+operator is a contraction, and it has an optimal stationary policy
+\cite{puterman}.  By (b) the conditional distribution of the future given
+the history at a checkpoint depends only on $(n,F)$, so the optimal continuation value
 is a function $V(n,F)$ and an optimal continuation can be chosen as a
 function of $(n,F)$ alone (the usual Markov argument).  By (a), an
 optimal continuation from a checkpoint up to the next checkpoint depends

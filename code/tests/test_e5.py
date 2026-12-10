@@ -10,7 +10,8 @@ from fractions import Fraction
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import rex as rex_pkg
-from belief_solver import BeliefSolver
+from belief_solver import BeliefSolver, throw_update
+from exact_model import EATING, catch_factor_after_bait
 from pattern_eval import PatternEvaluator
 from run_results import compact_rule
 
@@ -110,6 +111,28 @@ def test_certificate_rejects_corrupted_values():
     s.memo[key] = (v + Fraction(1, 10**6), a)
     assert s.verify() > 0
     s.memo[key] = (v - Fraction(1, 10**6), a)
+    assert s.verify() > 0
+
+
+def test_certificate_rejects_self_loop_action():
+    """Baiting a saturated pile at F = 3 returns to the same belief state.
+    Stored as the chosen action, even with the correct value, it is a
+    violation: that strategy would bait forever.  So is an action that is
+    not ball, bait or rock."""
+    s = BeliefSolver(30, 125, 4)
+    s.solve()
+    key = (3, 3, EATING, ((5, Fraction(1)),))
+    assert catch_factor_after_bait(3) == 3 and throw_update(key[3]) == key[3]
+    s.value(*key)
+    assert s.verify() == 0
+    v, a = s.memo[key]
+    assert a != "bait"
+    s.memo[key] = (v, "bait")
+    assert s.verify() > 0
+    s.memo[key] = (v, "run")
+    assert s.verify() > 0
+    s.memo[key] = (v, a)
+    s.watch_action[(3, 2)] = "run"
     assert s.verify() > 0
 
 

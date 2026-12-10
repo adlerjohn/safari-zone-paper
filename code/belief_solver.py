@@ -218,7 +218,12 @@ class BeliefSolver:
         full-observation upper bound otherwise.  The chosen action must have
         an exactly known successor (memoized, watching, or terminal); a chosen
         action whose successor is only bounded counts as a violation, since
-        it would break the V <= V* half of the argument.  If all checks pass,
+        it would break the V <= V* half of the argument.  A bait or rock that
+        returns to s itself is checked like any other action: as an
+        alternative it passes trivially, and as the chosen action it would
+        force V(s) = (1 - f) V(s) = 0, which the ball check then rejects.  A
+        chosen action that is not ball, bait or rock is also a violation.
+        If all checks pass,
         (i) V is the exact value of the extracted policy, hence V <= V*, and
         (ii) V >= T'V for the Bellman operator T' that uses V* outside the
         explored set, hence V >= V* (T' is monotone and a contraction: every
@@ -243,16 +248,18 @@ class BeliefSolver:
                 exact_succ = True
             q_ball = c + (1 - c) * (1 - f) * cont
             qs = {"ball": (q_ball, exact_succ)}
+            # a throw that returns to this state is checked like any other:
+            # its successor is this memoized state itself
             cur_eat = bel if mode == EATING else ZERO
             st = (b, catch_factor_after_bait(F), EATING, throw_update(cur_eat))
-            if st != (b, F, mode, bel):
-                qs["bait"] = ((1 - f) * (self.memo[st][0] if st in self.memo
-                                         else self.ub(*st)), st in self.memo)
+            qs["bait"] = ((1 - f) * (self.memo[st][0] if st in self.memo
+                                     else self.ub(*st)), st in self.memo)
             cur_rock = bel if mode == ANGRY else ZERO
             st = (b, catch_factor_after_rock(F), ANGRY, throw_update(cur_rock))
-            if st != (b, F, mode, bel):
-                qs["rock"] = ((1 - f) * (self.memo[st][0] if st in self.memo
-                                         else self.ub(*st)), st in self.memo)
+            qs["rock"] = ((1 - f) * (self.memo[st][0] if st in self.memo
+                                     else self.ub(*st)), st in self.memo)
+            if act not in qs:
+                bad += 1
             for a, (q, is_exact) in qs.items():
                 if a == act:
                     if not is_exact or q != v:
@@ -273,6 +280,8 @@ class BeliefSolver:
             qs["rock"] = (1 - f) * (self.memo[st][0] if st in self.memo
                                     else self.ub(*st))
             act = self.watch_action[(b, F)]
+            if act not in qs:
+                bad += 1
             for a, q in qs.items():
                 st_in_memo = a == "ball" or (
                     (b, catch_factor_after_bait(F), EATING, throw_update(ZERO))

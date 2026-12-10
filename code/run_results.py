@@ -164,13 +164,8 @@ def main() -> None:
     # 5. Benchmarks against Professor Rex's V6 calculator and tables
     # ------------------------------------------------------------------
     print("benchmarking against Rex's V6 calculator ...")
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "rex_v6", os.path.join(os.path.dirname(__file__), "rex",
-                               "frlg_safari_zone_calculator_v6.py"))
-    rex_v6 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(rex_v6)
     import rex as rex_pkg
+    rex_v6 = rex_pkg.load_v6()
 
     bench: dict = {}
     # 5a. primitive agreement

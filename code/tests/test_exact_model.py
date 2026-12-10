@@ -3,25 +3,15 @@ value: the PDF (KANTO SAFARI ZONE RESEARCH v6.0b), Professor Rex's V6
 calculator, and the pret/pokefirered integer formulas."""
 import os
 import sys
-import importlib.util
 from fractions import Fraction
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import exact_model as em
+import rex as rex_pkg
 from pattern_eval import PatternEvaluator
 
-
-def _load_rex():
-    spec = importlib.util.spec_from_file_location(
-        "rex_v6", os.path.join(os.path.dirname(__file__), "..", "rex",
-                               "frlg_safari_zone_calculator_v6.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-REX = _load_rex()
+REX = rex_pkg.load_v6()
 
 # PDF page 2 table: base catch rate -> (catch factor, safari catch rate)
 PDF_FACTOR_TABLE = {

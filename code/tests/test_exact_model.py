@@ -44,7 +44,8 @@ def test_nested_floor_equals_single_floor():
 
 
 def test_bait_rock_factor_rules():
-    # Magikarp chain from the PDF: 20 -> 10 -> 5 -> 3 -> 3, then rock -> 6
+    # bait halves down to the floor of 3 (as in the PDF's example):
+    # 20 -> 10 -> 5 -> 3 -> 3, then rock -> 6
     f = 20
     chain = []
     for _ in range(4):
@@ -121,8 +122,8 @@ def test_pattern_evaluator_matches_rex_simulator_r0():
 
 def test_rex_model_vs_corrected_differ_only_after_rock_expiry():
     # Patterns ending in R + single ball: models agree exactly.
-    ev_c = PatternEvaluator(75, 75, "corrected")
-    ev_r = PatternEvaluator(75, 75, "rex")
+    ev_c = PatternEvaluator(30, 125, "corrected")
+    ev_r = PatternEvaluator(30, 125, "rex")
     agree = "TTLLTLLLRL"
     assert float(ev_c.eval_string(agree, agree.count("L"))) == \
         float(ev_r.eval_string(agree, agree.count("L")))

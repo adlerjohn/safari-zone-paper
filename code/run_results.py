@@ -89,15 +89,6 @@ def main() -> None:
             "prob_frac": f"{f.numerator}/{f.denominator}",
         }
 
-    # audit item E4: angered flee probability of a base-25 species
-    e4 = flee_prob(escape_factor_init(25), ANGRY)
-    res["audit"] = {
-        "e4_escape_factor": escape_factor_init(25),
-        "e4_angry_rate": flee_rate_used(escape_factor_init(25), ANGRY) * 5,
-        "e4_angry_flee": dec(e4),
-        "e4_angry_flee_frac": f"{e4.numerator}/{e4.denominator}",
-    }
-
     # ------------------------------------------------------------------
     # 2. Closed-form benchmark policies
     # ------------------------------------------------------------------
@@ -246,19 +237,7 @@ def main() -> None:
         })
     bench["table1_chansey_early"] = cmp_rows
 
-    # 5e. model-error quantification on Parasect-style RLL endings
-    # (Rex's published optimal for Parasect/Venomoth, catch 75 / flee 75)
-    para = "TTLLTLLLTLLTLLTLLLTLLTLLTLLLTLLTLLTLLLTLLRLL"
-    ev_p_corr = PatternEvaluator(75, 75, "corrected")
-    ev_p_rex = PatternEvaluator(75, 75, "rex")
-    bench["parasect_rll"] = {
-        "pattern": para,
-        "rex_sim_r0": rex_v6.pattern_odds_catch(para, 0, 75, 75)[0],
-        "rex_model_exact": float(ev_p_rex.eval_string(para, 30)),
-        "corrected_exact": float(ev_p_corr.eval_string(para, 30)),
-    }
-
-    # 5f. Brock-strat 3-ball comparison (from a known fully-stocked pile,
+    # 5e. Brock-strat 3-ball comparison (from a known fully-stocked pile,
     # i.e. eating with counter 5, catch factor 3 -- the closest exact
     # analogue of Rex's "never stops eating" spreadsheet)
     pile5 = ((5, Fraction(1)),)

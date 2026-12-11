@@ -66,33 +66,19 @@
 \maketitle
 
 \begin{abstract}
-We determine the exact optimal strategy for capturing Chansey in the Safari
-Zone of \emph{Pok\'emon FireRed/LeafGreen} (FR/LG).  Starting from the
-byte-matching \code{pokefirered} decompilation, we transcribe the complete
-integer arithmetic of the Safari game --- catch factors, bait and rock
-counters, flee checks, ball shake checks, and the biased pseudo-random
-reductions --- into exact rational form, under the standard idealization
-that successive random draws are independent and uniform (we show that the
-game's actual generator moves per-ball capture probabilities by at most
-\lcgMaxRel{} relative).  We formalize an encounter as a partially observable
-Markov decision process (POMDP), prove that some optimal strategy is a
-family of action strings indexed by ball count and catch factor at
-``watching'' checkpoints, and solve the POMDP exactly by a branch-and-bound
-dynamic program over \numPomdpStates{} belief states, certified a posteriori
-by an exact Bellman check.  The optimal capture probability from a fresh
-encounter with 30 balls is $\optExactDecimal\ldots$
-($\approx\numPomdpThirtyShort\%$), attained by the lookup-table strategy
-whose opening line is \code{TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL}
-(\code{T}~=~bait, \code{L}~=~ball, \code{R}~=~rock).  This certifies that
-Professor Rex's Chansey tables are exactly optimal and sharpens his
-headline figure of $19.08\%$ to an exact rational.  A full-information
-relaxation yields an exact upper bound of $\numFullObsThirty\%$; the gap
-between the two is the cost of the hidden bait counter.  We also audit
-Rex's reading of the decompiled code and his calculator.  His central
-discoveries are confirmed; we identify four errors, none of which affects
-his Chansey tables.  Most notably, the catch factor is \emph{reset to its
-base value} when rock-induced anger expires (\code{battle\_main.c:4344},
-E1).
+Chansey is the hardest target in the Safari Zone of \emph{Pok\'emon
+FireRed/LeafGreen}: the player throws balls, bait, or rocks while the
+Pok\'emon may flee.  We determine the exact optimal capture strategy.
+Transcribing the game's integer arithmetic from the \code{pokefirered}
+decompilation into exact rational form, we model an encounter as a
+partially observable Markov decision process, since the bait counter is
+hidden from the player, and solve it exactly over \numPomdpStates{} belief
+states.  With 30 balls the optimal capture probability is
+$\optExactDecimal\ldots$ ($\approx\numPomdpThirtyShort\%$), certifying that
+Professor Rex's Chansey tables are exactly optimal.  Full information
+would raise this only to $\numFullObsThirty\%$, the cost of the hidden
+counter.  An audit of Rex's work confirms his central findings and
+identifies four errors, none of which affects his Chansey tables.
 \end{abstract}
 
 \section{Introduction}

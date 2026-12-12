@@ -697,7 +697,7 @@ one along a branch.
 exact rational (Python's \code{fractions.Fraction}).  Comparisons are
 exact, and no floating-point number or tolerance enters.
 
-For Chansey the search stores \numPomdpStates{} belief states.  Of the
+\paragraph{Scale.}  For Chansey the search stores \numPomdpStates{} belief states.  Of the
 \actionsTotal{} actions at stored states and watching contexts,
 \actionsExact{} were evaluated exactly, \actionsPruned{} were eliminated
 by the bound, and \actionsCut{} by domination.  The search takes about
@@ -942,8 +942,6 @@ evaluation on the committed files \code{results/optimal\_policy.json} and
 \code{results/optimum\_30\_exact\_rational.txt}, so it runs without the
 search.
 
-\paragraph{Cost.}  Table~\ref{tab:cost} compares the three steps.
-
 \begin{table}[ht]
 \centering
 \small
@@ -966,6 +964,7 @@ for the last.}
 \label{tab:cost}
 \end{table}
 
+\paragraph{Cost.}  Table~\ref{tab:cost} compares the three steps.
 Checking optimality costs nearly as much as finding it: the check takes
 \verifyPercent\% of the search time.  Two features of this search explain
 why.  First, it is memoized, so it expands each stored state once; the

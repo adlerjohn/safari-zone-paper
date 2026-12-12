@@ -61,6 +61,9 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
   generates its table and optimum from `results/`
 - `docs/decomp_citations.md` — every mechanic with its exact
   pret/pokefirered source location (pinned to commit `ce6406d`)
+- `tools/gen_pret_excerpts.py` — the verbatim pret/pokefirered excerpts
+  quoted in Section 2 of the paper (`paper/generated/pret_*.tex`), each
+  source file checked against its git blob id at `ce6406d`
 - `results/` — machine-readable outputs (exact values, optimal policy,
   benchmark data)
 
@@ -79,6 +82,7 @@ python3 run_results.py         # ~12 min: Chansey solve + certificate + benchmar
 python3 mc_confirm.py          # optional, ~7 min: 10^8-encounter Monte Carlo
 python3 lcg_check.py           # optional, ~8 min, needs numpy
 python3 gen_tables.py          # LaTeX tables and macros from results/
+python3 ../tools/gen_pret_excerpts.py --check  # optional, needs network: pret excerpts
 python3 -m pytest tests/       # unit tests (~5 s)
 cd ../paper
 pdflatex main.tex && pdflatex main.tex

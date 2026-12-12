@@ -1,8 +1,8 @@
 # Lean formalization: optimal Chansey capture
 
-A Lean 4 + Mathlib proof of the paper's main theorem (Theorem 1), stated over
+A Lean 4 + Mathlib proof of the paper's main theorem (Theorem 2), stated over
 a transcription of the decompiled C routines of Section 2 (the paper's model
-of the game) and described in Section 6.3 of the paper. What a reader must accept for the theorem to mean what it says
+of the game) and described in Section 6.4 of the paper. What a reader must accept for the theorem to mean what it says
 is listed in `TRUST.md`.
 
 ## The statement (what to read)

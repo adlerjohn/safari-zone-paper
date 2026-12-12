@@ -92,7 +92,10 @@ class BeliefSolver:
         self.watch_action: dict[tuple[int, int], str] = {}
         for F in self.factors:
             self.vwatch[(0, F)] = Fraction(0)
-        self.stats = {"nodes": 0, "pruned": 0, "cycles_cut": 0}
+        # every action at every expanded state ends up in exactly one of
+        # "exact", "pruned", "cycles_cut" or "self_loops"
+        self.stats = {"nodes": 0, "exact": 0, "pruned": 0, "cycles_cut": 0,
+                      "self_loops": 0}
 
     # ------------------------------------------------------------------
     # Upper bound from the full-observation MDP (information relaxation)
@@ -153,6 +156,7 @@ class BeliefSolver:
         actions: list[tuple[str, object, object]] = [("ball", q_ball_exact, q_ball_ub)]
         for name, st in (("bait", bait_state), ("rock", rock_state)):
             if st == key:
+                self.stats["self_loops"] += 1
                 continue  # self-loop: pure discount, strictly dominated
             if st in stack:
                 self.stats["cycles_cut"] += 1
@@ -168,6 +172,7 @@ class BeliefSolver:
             if best_q is not None and q_ub() <= best_q:
                 self.stats["pruned"] += 1
                 continue
+            self.stats["exact"] += 1
             q = q_exact()
             if best_q is None or q > best_q:
                 best_a, best_q = name, q
@@ -189,9 +194,12 @@ class BeliefSolver:
                 rock_state = (b, catch_factor_after_rock(F), ANGRY,
                               throw_update(ZERO))
                 best_a, best_q = "ball", q_ball
+                self.stats["exact"] += 1
                 for name, st in (("bait", bait_state), ("rock", rock_state)):
                     if (1 - f) * self.ub(*st) <= best_q:
+                        self.stats["pruned"] += 1
                         continue
+                    self.stats["exact"] += 1
                     q = (1 - f) * self.value(*st)
                     if q > best_q:
                         best_a, best_q = name, q

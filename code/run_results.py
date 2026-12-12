@@ -144,6 +144,39 @@ def main() -> None:
                        for b in range(1, N_BALLS + 1)},
     }
     assert violations == 0, "Bellman certificate failed"
+    # search accounting: every action at every stored state (belief states
+    # and watching contexts) was evaluated exactly or eliminated with proof
+    st = solver.stats
+    n_watch = sum(1 for (b, _) in solver.vwatch if b > 0)
+    assert st["nodes"] == len(solver.memo)
+    assert (st["exact"] + st["pruned"] + st["cycles_cut"] + st["self_loops"]
+            == 3 * (len(solver.memo) + n_watch)), st
+    res["pomdp"].update({
+        "watching_contexts": n_watch,
+        "actions_total": 3 * (len(solver.memo) + n_watch),
+        "actions_exact": st["exact"],
+        "actions_pruned": st["pruned"],
+        "actions_cycles_cut": st["cycles_cut"],
+        "actions_self_loops": st["self_loops"],
+    })
+    # check the optimal play directly: evaluate the published table (one
+    # column per checkpoint factor optimal play reaches) exactly, with
+    # restart-on-watching semantics; a missing column raises KeyError
+    t1 = time.time()
+    pub = {(b, F): solver.stretch_string(b, F)
+           for b in range(1, N_BALLS + 1)
+           for F in res["pomdp"]["checkpoint_factors"]}
+    ev_pub = PatternEvaluator(CHANSEY_CATCH_RATE, CHANSEY_FLEE_RATE,
+                              "corrected")
+    v_pub = ev_pub.eval_string(pub[(N_BALLS, base_f)], N_BALLS, F=base_f,
+                               table=pub)
+    t_pub = time.time() - t1
+    assert v_pub == v_opt, "published table does not attain the optimum"
+    res["pomdp"].update({
+        "table_eval_equal": v_pub == v_opt,
+        "table_eval_states": len(ev_pub._memo),
+        "table_eval_seconds": round(t_pub, 3),
+    })
     for F in (2, 3):
         res["pomdp"][f"compact_rule_holds_F{F}"] = [
             b for b in range(1, N_BALLS + 1)

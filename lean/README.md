@@ -40,8 +40,9 @@ def MainStatementSpec : Prop :=
   with `capW0`, which counts unmodelled behaviour as a *failure*. Counting it
   as a capture makes the upper bound harder to prove, but the attainment
   clause would be weaker than the paper's claim if the table could reach such
-  behaviour. `main_strict` shows that no strategy can, so the convention does
-  not matter.
+  behaviour. `MainStatementTableStrict` does the same for
+  `MainStatementTable`. `main_strict` and `main_table_strict` show that no
+  strategy can reach such behaviour, so the convention does not matter.
 
 ## The proof
 
@@ -69,11 +70,30 @@ def MainStatementSpec : Prop :=
   from every watching context it stores), `lower_at` (the table attains its
   checked value from any checked state), and
   `main_table : MainStatementTable`.
-* `Safari/NoStuck.lean` — every reachable state has at least one ball and a
-  catch factor in 1…20, from which no turn is `stuck`; hence `capW0 = capW`
-  and `main_strict : MainStatementStrict`.
+* `Safari/NoStuck.lean` — every state reachable from a fresh encounter or
+  from a checkpoint has at least one ball and a catch factor in 1…20, from
+  which no turn is `stuck`; hence `capW0 = capW`,
+  `main_strict : MainStatementStrict` and
+  `main_table_strict : MainStatementTableStrict`.
 
-_Axiom list pending: the build is being re-checked._
+## Axioms
+
+`#print axioms` gives the same list for `Safari.main_spec`,
+`Safari.main_table`, `Safari.main_strict` and `Safari.main_table_strict`:
+Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`)
+and the axioms `native_decide` adds, one per computation it runs:
+
+* `check30_ok` (`Safari/Cert30.lean`): the upper-bound certificate check
+  and the check of every table row, in one run;
+* `lower30_ok` (`Safari/Lower30.lean`): the table's exact value from a fresh
+  encounter (`main_spec` and `main_strict` only; the other two get it from
+  `check30_ok`);
+* `roll_card` (five cases), `flee_card_all`, `shakeThreshold_le`
+  (`Safari/Bound/Kernel.lean`): exhaustive counts over the 65536 values of
+  one draw.
+
+There is no `sorry`, no `axiom` declaration, and no `implemented_by` or
+`extern`.
 
 ## Building
 
@@ -83,7 +103,19 @@ lake exe cache get        # prebuilt Mathlib (downloads from cache.mathlib.org)
 lake build
 ```
 
-_Build timings pending._
+On a 4-core cloud container (Lean 4.36.0):
+
+| step | time | peak memory |
+|---|---|---|
+| Mathlib from source (if `lake exe cache get` cannot download it) | about 40 min (4 cores) | |
+| `lake build` once Mathlib is built | about 21 min | about 6 GB |
+
+Nearly all of the second step is `Safari/Cert30.lean` (1223 s in the last
+run), which runs on one core. `certbench 30` splits it: about 11 min for the
+unverified solvers (2,529,915 stored states: 2,529,615 belief states and 300
+watching contexts) and about 9.5 min for `checkCert`. The table check
+(`checkRows`, 678 states reached from the 60 checkpoints, at most 56 turns
+from any of them) and everything else take seconds.
 
 `lake build certbench` builds a native benchmark:
 `.lake/build/bin/certbench N` runs the solver and the checker for an `N`-ball

@@ -1,4 +1,5 @@
 import Safari.Main
+import Safari.Rows
 import Safari.Statement.Strict
 import Safari.Bound.Kernel
 
@@ -7,9 +8,10 @@ import Safari.Bound.Kernel
 
 From a fresh Chansey encounter every reachable state has at least one ball and
 a catch factor in `1 … 20` (`Inv`), and from such a state no turn is `stuck`.
-Hence `capW0` (unmodelled behaviour counted as failure) equals `capW`
-(counted as capture) for every strategy and horizon, and `MainStatementStrict`
-follows from `main_spec`.
+The same holds from every checkpoint of the table.  Hence `capW0`
+(unmodelled behaviour counted as failure) equals `capW` (counted as capture)
+for every strategy and horizon, and `MainStatementStrict` and
+`MainStatementTableStrict` follow from `main_spec` and `main_table`.
 -/
 
 namespace Safari
@@ -107,5 +109,21 @@ theorem main_strict : MainStatementStrict := fun maxHP hHP hHP' => by
   refine ⟨fun σ T => ?_, fun T hT => ?_⟩
   · rw [capW0_eq_capW hHP σ T [] _ inv_init]; exact hu σ T
   · rw [capW0_eq_capW hHP tableStrategy T [] _ inv_init]; exact hl T hT
+
+theorem inv_checkpoint {n F : ℕ} (hn : 1 ≤ n) (hF : F = 2 ∨ F = 3) :
+    Inv (checkpoint n F) :=
+  ⟨hn, by show 1 ≤ F; omega, by show F ≤ 20; omega⟩
+
+/-- **Every row of the table is optimal, unmodelled behaviour counted as
+failure.** -/
+theorem main_table_strict : MainStatementTableStrict := by
+  intro n F hn1 hn2 hF
+  obtain ⟨v, hv⟩ := main_table n F hn1 hn2 hF
+  refine ⟨v, fun maxHP hHP hHP' => ?_⟩
+  obtain ⟨hu, hl⟩ := hv maxHP hHP hHP'
+  have hI := inv_checkpoint hn1 hF
+  refine ⟨fun σ T => ?_, fun T hT => ?_⟩
+  · rw [capW0_eq_capW hHP σ T [] _ hI]; exact hu σ T
+  · rw [capW0_eq_capW hHP _ T [] _ hI]; exact hl T hT
 
 end Safari

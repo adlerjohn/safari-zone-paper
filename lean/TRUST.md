@@ -1,15 +1,15 @@
 # Trusted base
 
-What a reader must accept for `Safari.main_spec`, `Safari.main_table` and
-`Safari.main_strict` to mean what they say.
+What a reader must accept for `Safari.main_spec`, `Safari.main_table`,
+`Safari.main_strict` and `Safari.main_table_strict` to mean what they say.
 
 ## Definitions to review
 
 `SafariCompute/Types.lean`, `SafariCompute/Spec.lean`,
 `Safari/Statement/Game.lean`, `Safari/Statement/Table.lean`,
-`Safari/Statement/Main.lean`, and for `main_table` and `main_strict` also
+`Safari/Statement/Main.lean`, and for the other three theorems also
 `Safari/Statement/Rows.lean` and `Safari/Statement/Strict.lean` (see
-`README.md`). Everything else is proof.
+`README.md`), about 520 lines in all. Everything else is proof.
 
 ## Assumptions
 
@@ -20,7 +20,7 @@ What a reader must accept for `Safari.main_spec`, `Safari.main_table` and
 | A3 | Each turn the engine runs the flee check, then the player's routine, then `HandleAction_WatchesCarefully`; the encounter ends on capture, flee, run, or a failed last ball. | `specTurn` |
 | A4 | Encounter start: base catch and escape factors, no counters, full HP, no status, Safari battle flags; 30 balls for `main_spec`. A checkpoint of `main_table` is the same state with `n` balls and catch factor `F`. | `initState`, `checkpoint`, `ballOdds` |
 | A5 | Nothing the player sees depends on the hidden counter beyond the message and the throw outcome. | `Obs` |
-| A6 | The Lean kernel, and the Lean compiler for `native_decide`. | `native_decide` uses (list pending re-check) |
+| A6 | The Lean kernel, and the Lean compiler for `native_decide`. | `check30_ok`, `lower30_ok`, `roll_card`, `flee_card_all`, `shakeThreshold_le` (see `README.md`) |
 | C | `SafariCompute/Spec.lean` faithfully transcribes the C routines. | trusted (see below) |
 
 The certificate data itself is produced by unverified solvers; only the
@@ -55,8 +55,9 @@ than proved.
   probability is the corresponding average, so the upper bound covers it too;
   this step is not formalized.
 * `capW` counts unmodelled behaviour (`stuck`) as a capture, which only makes
-  the upper bound harder to prove. `main_strict` proves the same statement with
-  `stuck` counted as a failure, so neither clause depends on the convention.
+  the upper bound harder to prove. `main_strict` and `main_table_strict`
+  prove the same statements with `stuck` counted as a failure, so no clause
+  depends on the convention.
 * `main_table` starts each strategy at a checkpoint with an empty history. A
   strategy that also knows how the checkpoint was reached is, for each such
   past, a strategy of this kind: at a checkpoint the hidden state is fully

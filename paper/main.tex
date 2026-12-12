@@ -51,14 +51,14 @@
 \newcommand{\Rand}{\mathrm{Rand}_{16}}
 
 % figures from building the Lean proof (lean/README.md)
-\newcommand{\leanCertStates}{LEANCERTSTATES}
-\newcommand{\leanRowsStates}{LEANROWSSTATES}
-\newcommand{\leanSolveMinutes}{LEANSOLVEMIN}
-\newcommand{\leanCheckMinutes}{LEANCHECKMIN}
-\newcommand{\leanRowsTime}{LEANROWSTIME}
-\newcommand{\leanBuildMinutes}{LEANBUILDMIN}
-\newcommand{\leanMemoryGB}{LEANMEMGB}
-\newcommand{\mathlibBuildMinutes}{MATHLIBMIN}
+\newcommand{\leanCertStates}{2,529,915}
+\newcommand{\leanRowsStates}{678}
+\newcommand{\leanSolveMinutes}{11}
+\newcommand{\leanCheckMinutes}{10}
+\newcommand{\leanRowsTime}{seconds}
+\newcommand{\leanBuildMinutes}{21}
+\newcommand{\leanMemoryGB}{6}
+\newcommand{\mathlibBuildMinutes}{40}
 \emergencystretch=1.5em
 
 \title{Provably Optimal Capture of Chansey in the Pok\'emon
@@ -816,7 +816,7 @@ proof trusts.
 
 \paragraph{What the proof trusts.}  Besides Lean and its compiler, a
 reader must accept the definitions of the statement---the model, the
-capture probability, the table and the theorems, about 500 lines---and
+capture probability, the table and the theorems, about 520 lines---and
 the modelling assumptions they encode: independent uniform draws
 (Remark~\ref{rem:rng}), a floor square root for the BIOS call
 \code{Sqrt}, the turn order of \S\ref{sec:turns}, the start of the
@@ -966,9 +966,10 @@ table check (Lean) & attainment & \leanRowsStates{} &
 \bottomrule
 \end{tabular}
 \caption{Cost of finding and checking the Chansey optimum, on one core in
-exact rational arithmetic.  States are belief states and watching
-contexts; for the table check, the states the table strategy reaches from
-its 60 checkpoints.}
+exact rational arithmetic.  States are the belief states stored, and for
+the certificate also the \watchingContexts{} watching contexts; for the
+table check, the states the table strategy reaches from its 60
+checkpoints.}
 \label{tab:cost}
 \end{table}
 

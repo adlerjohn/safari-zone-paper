@@ -53,8 +53,9 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
   code, and Monte Carlo; one evaluates the committed optimal table exactly
   and checks that it attains the committed optimum, with no search
 - `lean/` — a Lean 4 + Mathlib proof of the main theorem over a
-  transcription of the decompiled C routines: no observable strategy beats
-  the optimum, and the lookup table attains it (see `lean/README.md` and,
+  transcription of the decompiled C routines: the lookup table attains the
+  optimum and no observable strategy beats it, from a fresh encounter or from
+  any checkpoint the table covers (see `lean/README.md` and,
   for what the proof trusts, `lean/TRUST.md`); `tools/gen_lean_table.py`
   generates its table and optimum from `results/`
 - `docs/decomp_citations.md` — every mechanic with its exact

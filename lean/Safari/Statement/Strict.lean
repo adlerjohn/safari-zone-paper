@@ -1,4 +1,5 @@
 import Safari.Statement.Main
+import Safari.Statement.Rows
 
 /-!
 # The main statement with unmodelled behaviour counted as failure
@@ -8,8 +9,10 @@ That can only make the upper bound of `MainStatementSpec` harder to prove, but
 it would make the attainment half weaker than the paper's claim if the table
 strategy could reach such an outcome.  `MainStatementStrict` is
 `MainStatementSpec` with `stuck` counted as a failure instead.
-`Safari.main_strict` (in `Safari/NoStuck.lean`) proves it, by showing that no
-strategy can reach `stuck` from a fresh encounter.
+`MainStatementTableStrict` does the same for `MainStatementTable`.
+`Safari.main_strict` and `Safari.main_table_strict` (in `Safari/NoStuck.lean`)
+prove them, by showing that no strategy can reach `stuck` from a fresh
+encounter or from a checkpoint of the table.
 -/
 
 namespace Safari
@@ -39,5 +42,15 @@ def MainStatementStrict : Prop :=
         capW0 (specTurn chansey maxHP) σ T [] (initState chansey 30) ≤ Vstar) ∧
     (∀ T : Nat, Tmax ≤ T →
         capW0 (specTurn chansey maxHP) tableStrategy T [] (initState chansey 30) = Vstar)
+
+/-- **Every row of the table is optimal, unmodelled behaviour counted as
+failure.** -/
+def MainStatementTableStrict : Prop :=
+  ∀ n F : Nat, 1 ≤ n → n ≤ 30 → (F = 2 ∨ F = 3) →
+    ∃ v : ℚ, ∀ maxHP : Nat, 1 ≤ maxHP → maxHP < 65536 →
+      (∀ (σ : Strategy) (T : Nat),
+          capW0 (specTurn chansey maxHP) σ T [] (checkpoint n F) ≤ v) ∧
+      (∀ T : Nat, Tmax ≤ T →
+          capW0 (specTurn chansey maxHP) (tableStrategyAt n F) T [] (checkpoint n F) = v)
 
 end Safari

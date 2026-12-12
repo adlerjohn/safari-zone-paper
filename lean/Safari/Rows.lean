@@ -88,15 +88,16 @@ theorem main_table : MainStatementTable := by
   obtain ⟨hk, hf, he, -⟩ := check_parts cert30_ok
   have hsc : inScope 30 ⟨n, F, .bt⟩ = true := by
     rw [inScope_iff]
-    exact ⟨hn2, by rcases hF with rfl | rfl <;> decide⟩
+    exact ⟨hn2, by rcases hF with rfl | rfl <;> simp [factorSet]⟩
   unfold checkRoot at hr
   split at hr
   · rename_i x r y hx hy
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hr
     obtain ⟨rfl, hrT⟩ := hr
+    have hcp : checkpoint n F = emb ⟨n, F, .bt⟩ 0 := rfl
     refine ⟨x, fun maxHP hHP _ => ⟨fun σ T => ?_, fun T hT => ?_⟩⟩
-    · exact upper_at hHP hk hf he hsc hy σ T
-    · exact lower_at hHP hall hx T (by omega)
+    · rw [hcp]; exact upper_at hHP hk hf he hsc hy σ T
+    · rw [hcp]; exact lower_at hHP hall hx T (by omega)
   · simp at hr
 
 end Safari

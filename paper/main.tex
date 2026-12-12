@@ -877,16 +877,17 @@ whole Safari Game) and the i.i.d.\ idealization of the generator
 (Remark~\ref{rem:rng}).
 
 \paragraph{Artifact.}  All code (exact solvers, evaluators, tests, with
-Rex's V6 calculator pinned as a git submodule) and machine-readable results
-accompany this paper.  The Chansey POMDP solve takes about
+Rex's V6 calculator \cite{rexrepo} pinned as a git submodule) and
+machine-readable results are available in the accompanying repository
+\cite{artifact}.  The Chansey POMDP solve takes about
 \pomdpSolveMinutes{} minutes in pure Python, plus about
 \pomdpVerifyMinutes{} minutes for the certificate; the steps that
 regenerate every number in this paper are listed in
 Appendix~\ref{app:repro}.
 
 \paragraph{Acknowledgments.}  Professor Rex (Rex\_PHD) for the research
-program this paper completes, and the pret project for the
-decompilation that made exactness possible.
+program this paper completes \cite{rexpdf,rexrepo}, and the pret project
+for the decompilation that made exactness possible \cite{pokefirered}.
 
 \begin{thebibliography}{99}
 \bibitem{rexpdf} Professor Rex (Rex\_PHD).
@@ -920,6 +921,9 @@ decompilation that made exactness possible.
 \bibitem{brownsmithsun} D.~B. Brown, J.~E. Smith, and P.~Sun.  Information
   relaxations and duality in stochastic dynamic programs.
   \emph{Operations Research} 58(4):785--801, 2010.
+\bibitem{artifact} J.~Adler.  \emph{safari-zone-paper} repository: code,
+  results, and reproduction instructions for this paper.
+  \url{https://github.com/adlerjohn/safari-zone-paper}.
 \end{thebibliography}
 
 \appendix

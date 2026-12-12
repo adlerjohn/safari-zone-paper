@@ -16,11 +16,11 @@ State (at the start of a turn, before the AI's flee roll):
 Turn dynamics (verified against pret/pokefirered; see exact_model.py):
     1. flee check is rolled with the mode implied by `kind`;
     2. the player acts (ball / bait / rock);
-    3. if the flee check succeeded the Pokémon leaves, otherwise the active
+    3. if the flee check succeeded the Pokemon leaves, otherwise the active
        counter is decremented; a rock counter hitting zero RESETS the catch
        factor to the species' base value.
 
-A caught Pokémon ends the game with reward 1; fleeing or running out of balls
+A caught Pokemon ends the game with reward 1; fleeing or running out of balls
 ends it with reward 0.
 
 Within a ball level, bait/rock actions form cycles (e.g. alternating

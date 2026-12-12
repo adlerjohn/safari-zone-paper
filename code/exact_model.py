@@ -19,7 +19,7 @@ Decomp citations
 - Rock throw                    : battle_main.c, HandleAction_ThrowRock
       rockCounter += Random() % 5 + 2   (cap 6); baitCounter = 0
       catchFactor <<= 1; if (catchFactor > 20) catchFactor = 20
-- Wild Pokémon action           : battle_main.c, HandleAction_WatchesCarefully
+- Wild Pokemon action           : battle_main.c, HandleAction_WatchesCarefully
       if rockCounter: --rockCounter; if it hits 0 the catch factor is RESET
       to the species' base value.  Otherwise, if baitCounter: --baitCounter.
 - Flee check (start of turn)    : battle_ai_script_commands.c,
@@ -47,7 +47,7 @@ R16 = 65536  # size of the 16-bit RNG output space
 CHANSEY_CATCH_RATE = 30
 CHANSEY_FLEE_RATE = 125
 
-# Player-visible status of the wild Pokémon at the start of a turn.
+# Player-visible status of the wild Pokemon at the start of a turn.
 WATCHING = "watching"
 EATING = "eating"
 ANGRY = "angry"
@@ -182,7 +182,7 @@ def balls_only_value(n_balls: int, factor: int, escape_factor: int) -> Fraction:
 
 def eating_balls_value(n_balls: int, eat_turns: int, factor: int,
                        escape_factor: int) -> Fraction:
-    """Exact value of throwing n balls when the Pokémon will be eating for the
+    """Exact value of throwing n balls when the Pokemon will be eating for the
     next `eat_turns` turns (known counter) and watching afterwards.
 
     Used as a building block of the single-bait closed form.

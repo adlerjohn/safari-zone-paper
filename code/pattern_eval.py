@@ -17,10 +17,10 @@ Two dynamics models are supported:
                    (unbaited / baited / rocked / baited+rocked), so a second
                    bait does not halve again and a second rock does not double
                    again (E3, E5 in the paper);
-                 * once rocked the Pokémon stays angry forever: no anger counter,
+                 * once rocked the Pokemon stays angry forever: no anger counter,
                    no catch-factor reset (E1, E2);
                  * a rock zeroes the bait pile, but bait does not clear the
-                   rocked flag: after the pile is eaten the Pokémon is angry again.
+                   rocked flag: after the pile is eaten the Pokemon is angry again.
 
 Both are evaluated exactly with `fractions.Fraction`; the difference between
 the two on a given policy quantifies the model error in Rex's calculator.
@@ -96,7 +96,7 @@ class PatternEvaluator:
 
     def eval_from_eating(self, pattern: str, balls: int, F: int,
                          bel: Belief) -> Fraction:
-        """Exact value of a string started while the Pokémon is eating with the
+        """Exact value of a string started while the Pokemon is eating with the
         given belief over the bait counter (used for Brock-strat analyses)."""
         if self.model == "rex":
             return self._run_rex(tuple(pattern), balls, bel, True, False,
@@ -109,7 +109,7 @@ class PatternEvaluator:
     def _run(self, pat: tuple, balls: int, F: int, mode: str,
              bel: Belief | None, table, fresh: bool) -> Fraction:
         """`fresh` marks the first turn of a (re)started pattern; a restart
-        is triggered whenever the Pokémon is watching on a non-fresh turn and a
+        is triggered whenever the Pokemon is watching on a non-fresh turn and a
         lookup table is provided (Rex's r=3 semantics)."""
         if balls == 0:
             return Fraction(0)

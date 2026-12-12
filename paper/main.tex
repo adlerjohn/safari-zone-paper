@@ -234,7 +234,7 @@ $F$ is the (mutable) \emph{catch factor}, $E$ the (immutable)
 Each turn proceeds in three phases, an ordering that is decisive for
 correct modeling and that we verified in the decompilation:
 \begin{enumerate}
-\item \emph{Flee roll (action selection).}  Every turn the wild mon's
+\item \emph{Flee roll (action selection).}  Every turn the wild Pok\'emon's
   AI runs \code{if\_random\_safari\_flee}, which computes the flee level
   \[
   \varphi \;=\;
@@ -245,16 +245,16 @@ correct modeling and that we verified in the decompilation:
     E & \text{otherwise (watching)},
   \end{cases}
   \]
-  and marks the mon to flee iff $\Rand \bmod 100 < 5\varphi$.\footnote{AI
+  and marks the Pok\'emon to flee iff $\Rand \bmod 100 < 5\varphi$.\footnote{AI
   script \code{AI\_Safari} in \code{data/battle\_ai\_scripts.s:3242--3247};
   command \code{Cmd\_if\_random\_safari\_flee} in
   \code{src/battle\_ai\_script\_commands.c:1804--1827}.}
 \item \emph{Player action.}  In Safari battles the player always acts
   first (\code{battle\_main.c:3537--3545},
   \code{SetActionsAndBattlersTurnOrder}).
-\item \emph{Wild mon action.}  If the flee roll succeeded the mon leaves
+\item \emph{Wild Pok\'emon action.}  If the flee roll succeeded the Pok\'emon leaves
   (\code{HandleAction\_Run}, opponent side); the throw of phase 2 still
-  fully resolved, so a ball thrown this turn can capture before the mon
+  fully resolved, so a ball thrown this turn can capture before the Pok\'emon
   would have fled.  Otherwise \code{HandleAction\_WatchesCarefully}
   (\code{battle\_main.c:4334--4369}) decrements the active counter and
   prints the message the player sees (\emph{eating} / \emph{angry} /
@@ -288,7 +288,7 @@ Every rock doubles $F$ again, up to the cap.
 At phase 3 the rock counter, if positive, is decremented; \emph{if it
 reaches zero the catch factor is reset to the base value}
 $F \leftarrow F_0$ (\code{battle\_main.c:4344}; the species is read from
-\code{gEnemyParty}, i.e.\ the wild mon).  Otherwise the bait counter, if
+\code{gEnemyParty}, i.e.\ the wild Pok\'emon).  Otherwise the bait counter, if
 positive, is decremented.  Since each throw sets the opposing counter to
 zero, at most one counter is ever active.  A throw rolling
 $\rho \in \{2,\dots,6\}$ onto a counter holding $v$ leaves
@@ -306,7 +306,7 @@ a(F) = \left\lfloor
   \frac{\lfloor 15\,\tilde C/10 \rfloor}{3} \right\rfloor
   \qquad\text{(independent of the target's HP stat).}
 \]
-If $a > 254$ the mon is caught outright (never the case in the Safari
+If $a > 254$ the Pok\'emon is caught outright (never the case in the Safari
 Zone, where $a \le 127$); otherwise four shake checks each pass iff
 $\Rand < b(F)$ with
 \[
@@ -322,7 +322,7 @@ of the final turn is irrelevant}.  This is the pivot of Rex's ``Brock
 strat'' \cite[p.~15]{rexpdf}: a rock thrown immediately before the last
 ball doubles its catch factor, and the resulting angry flee roll never takes
 effect (it is made at action selection, but a failed last ball ends the
-game before the mon can act).
+game before the Pok\'emon can act).
 
 \begin{remark}[the i.i.d.\ idealization]\label{rem:rng}
 Treating successive $\Rand$ draws as i.i.d.\ uniform is the standard
@@ -394,11 +394,11 @@ exclusivity of eating and anger.  We found four errors.
 \item[E4 (a rock is a flag in the calculator).]  Likewise the calculator
   records only \emph{whether} a rock has been thrown.  A second rock
   therefore costs a flee roll at the angry rate but, unlike in the game,
-  does not double the catch factor again ($6 \to 12$ for a baited mon),
+  does not double the catch factor again ($6 \to 12$ for a baited Chansey),
   and the top-up of the rock counter that it gives in the game has no
   counterpart in a calculator without a counter (E2).  (Relatedly, bait
   thrown after a rock does not end anger in the calculator: once the pile
-  is eaten the mon is angry again, whereas the game zeroes the rock
+  is eaten the Pok\'emon is angry again, whereas the game zeroes the rock
   counter.)  Lines with two rocks
   can thus never look attractive in Rex's search.  For Chansey this is
   harmless: a second rock faces a $\numFleeAngry\%$ flee roll, and the
@@ -523,7 +523,7 @@ $v=1$, which an actual player cannot implement.
 \subsection{Checkpoints and lookup tables}
 \label{sec:checkpoints}
 
-Call a turn that begins with the mon watching (no active counter) a
+Call a turn that begins with the Pok\'emon watching (no active counter) a
 \emph{checkpoint}; the first turn is one.
 
 \begin{lemma}[checkpoints]\label{lem:checkpoints}
@@ -631,7 +631,7 @@ $\mathcal{T}_\omega(\beta)$ is the exact convolution of the roll
 $\omega = $ eating and equal to 0 otherwise, since at most one counter is
 active---followed by the cap at 6 and the decrement (the bait also zeroes
 the rock counter); $\mathcal{R}_\omega$ is defined symmetrically.  The
-$L$-branch expectation runs over the observed decrement: with probability $\beta(1)$ the mon switches to
+$L$-branch expectation runs over the observed decrement: with probability $\beta(1)$ the Pok\'emon switches to
 watching (with $F' = F_0$ if $\omega =$ angry, the E1 reset), else the
 belief shifts down and renormalizes.  All coefficients are rationals with
 power-of-two denominators.
@@ -727,7 +727,7 @@ contexts in all), it sets
   (1-f_w)\,\hat V(s_T),\; (1-f_w)\,\hat V(s_R) \,\bigr\},
 \]
 with $\hat V(0, F) = 0$ and $f_w$ the watching flee probability.  A ball
-thrown at a watching mon leads to the watching context $(n{-}1, F)$,
+thrown at a watching Chansey leads to the watching context $(n{-}1, F)$,
 solved at the previous level.  A bait or a rock leads to the belief state
 $s_T$ or $s_R$ at level $n$, whose value the inner search supplies.
 
@@ -861,7 +861,7 @@ number of Theorem~\ref{thm:main}.  It remains to write the strategy of
 Corollary~\ref{cor:opt}(b) as a lookup table.
 
 Fix a watching context $(n, F)$ and follow the search's actions $\hat a$
-from it until the mon is watching again, recording each action:
+from it until Chansey is watching again, recording each action:
 \begin{itemize}
 \item a bait (rock) moves to the belief state after the throw, and the
   turn ends with \emph{eating} (\emph{angry});
@@ -875,7 +875,7 @@ from it until the mon is watching again, recording each action:
 \end{itemize}
 The string ends with a ball thrown when $\beta(1) = 1$, after which the
 next turn is certainly a checkpoint, or when no balls remain.  By
-Lemma~\ref{lem:checkpoints}(a), until the mon is watching again the
+Lemma~\ref{lem:checkpoints}(a), until Chansey is watching again the
 messages are fixed by the actions, so the string records exactly what
 the strategy of Corollary~\ref{cor:opt}(b) plays from $(n, F)$ up to the
 next checkpoint.  The family $\{\sigma_{n,F}\}$ is that strategy written
@@ -890,7 +890,7 @@ Every string in the columns $F = 2$ and $F = 3$ throws at most one rock,
 immediately before the encounter's last ball, so no bait follows a rock
 and anger never wears off with balls left.  From a checkpoint with
 $F \in \{2, 3\}$, the next checkpoint therefore follows either a ball
-thrown at a watching mon, which leaves $F$ unchanged, or the end of
+thrown at a watching Chansey, which leaves $F$ unchanged, or the end of
 eating, at $F = 3$ (a bait from $F = 2$ or $3$ gives $3$).
 Appendix~\ref{app:table} lists these two columns.
 

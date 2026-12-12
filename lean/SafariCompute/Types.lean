@@ -33,7 +33,7 @@ structure Obs where
   deriving DecidableEq, Repr, Hashable
 
 /-- The 16-bit `Random()` outputs consumed by one turn, as a 5-tuple
-`(flee, d₁, d₂, d₃, d₄)`: the first is the wild mon's flee roll; `d₁ … d₄` are
+`(flee, d₁, d₂, d₃, d₄)`: the first is the wild Pokémon's flee roll; `d₁ … d₄` are
 the four shake checks of a ball, and `d₁` is the amount roll of a bait or rock.
 Unused draws are irrelevant under the i.i.d. idealization (assumption A1). -/
 abbrev Draws := Fin 65536 × Fin 65536 × Fin 65536 × Fin 65536 × Fin 65536

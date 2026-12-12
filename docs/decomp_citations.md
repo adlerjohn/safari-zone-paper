@@ -42,7 +42,7 @@ rendering of the shipped binary.
 
 - `src/battle_main.c:3537-3545` (`SetActionsAndBattlersTurnOrder`): in
   `BATTLE_TYPE_SAFARI`, actions execute in battler order — the player
-  (battler 0) always acts before the wild mon.
+  (battler 0) always acts before the wild Pokémon.
 - `data/battle_ai_scripts.s:3242-3247`:
   ```
   AI_Safari::
@@ -69,7 +69,7 @@ rendering of the shipped binary.
   safariFleeRate *= 5;
   if ((u8)(Random() % 100) < safariFleeRate) -> flee
   ```
-- The flee executes at the wild mon's action slot (after the player's
+- The flee executes at the wild Pokémon's action slot (after the player's
   action): `HandleAction_Run`, opponent side → `B_OUTCOME_MON_FLED`
   (`src/battle_main.c:4317-4330`).
 
@@ -96,7 +96,7 @@ rendering of the shipped binary.
       gBattleStruct->safariCatchFactor = 20;
   ```
 
-## Wild mon action (counter decrement, messages, THE ANGER RESET)
+## Wild Pokémon action (counter decrement, messages, THE ANGER RESET)
 
 - `src/battle_main.c:4334-4369` (`HandleAction_WatchesCarefully`):
   ```c
@@ -123,8 +123,8 @@ rendering of the shipped binary.
   ```
   Line 4344 is the catch-factor reset on anger expiry, which contradicts
   the "never reset" claim in the Kanto Safari Zone Research PDF (error E1
-  in the paper). The species is read from `gEnemyParty`, i.e. the wild mon,
-  so the reset always restores the wild mon's own base factor.
+  in the paper). The species is read from `gEnemyParty`, i.e. the wild Pokémon,
+  so the reset always restores the wild Pokémon's own base factor.
 - Every rock doubles the factor again (cap 20) and every bait halves it
   again (floor 3): the factor is a single mutable byte, not a pair of
   flags as in Professor Rex's V6 calculator (errors E3 and E4 in the
@@ -153,7 +153,7 @@ rendering of the shipped binary.
   }
   ```
   At full HP the HP term reduces exactly to `floor(x/3)` independent of
-  the HP stat. Safari mons are always at full HP with no status.
+  the HP stat. Safari Zone Pokémon are always at full HP with no status.
 
 ## Battle end on last ball
 

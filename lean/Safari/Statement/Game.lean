@@ -7,7 +7,7 @@ import SafariCompute.Types
 # Capture probability of an observable strategy (trusted definition)
 
 `capW turn σ T h s` is the probability that strategy `σ`, having observed `h`,
-captures the mon within `T` further turns from hidden state `s`, when each
+captures the Pokémon within `T` further turns from hidden state `s`, when each
 turn's `Random()` outputs are independent and uniform (assumption A1).
 
 The definition is a plain finite average over all `65536^5` draw vectors per

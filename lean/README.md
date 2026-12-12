@@ -43,6 +43,16 @@ def MainStatementSpec : Prop :=
   behaviour. `MainStatementTableStrict` does the same for
   `MainStatementTable`. `main_strict` and `main_table_strict` show that no
   strategy can reach such behaviour, so the convention does not matter.
+* `Safari/Statement/Random.lean` — `MainStatementRandom`: the upper bounds of
+  `MainStatementSpec` and `MainStatementTable` for *randomized* strategies
+  (`RStrategy`: after each history, each action with a real probability,
+  drawn independently of the game's `Random()` outputs; `capR` is the capture
+  probability, defined like `capW`).
+* `Safari/Statement/History.lean` — `MainStatementHistory`: a checkpoint
+  reached partway through an encounter. Whatever the history `h₀` that led
+  there (`Reach`), the hidden state is the checkpoint state of the ball count
+  and catch factor computed from `h₀`, and no strategy, deterministic or
+  randomized, that may use `h₀` beats the table continuing from there.
 
 ## The proof
 
@@ -75,19 +85,32 @@ def MainStatementSpec : Prop :=
   which no turn is `stuck`; hence `capW0 = capW`,
   `main_strict : MainStatementStrict` and
   `main_table_strict : MainStatementTableStrict`.
+* `Safari/Bound/LinearR.lean` — `JR_le`: the Bellman-inequality bound of
+  `Linear.lean` for randomized strategies. A randomized strategy's value is a
+  convex combination of the four actions' values, each of which the
+  inequality bounds by `U`.
+* `Safari/Random.lean` — `main_random : MainStatementRandom`, from the same
+  certificate.
+* `Safari/History.lean` — an invariant on every reachable state that ties the
+  hidden counters to the last message and the ball count and catch factor to
+  what the table player tracks, so that at a checkpoint the hidden state is
+  known; shifting a strategy's history (`capW_shift`, `capR_shift`) then
+  reduces the statement to `upper_at` and `upper_at_R` at that checkpoint:
+  `main_history : MainStatementHistory`.
 
 ## Axioms
 
 `#print axioms` gives the same list for `Safari.main_spec`,
-`Safari.main_table`, `Safari.main_strict` and `Safari.main_table_strict`:
+`Safari.main_table`, `Safari.main_strict`, `Safari.main_table_strict`,
+`Safari.main_random` and `Safari.main_history`:
 Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`)
 and the axioms `native_decide` adds, one per computation it runs:
 
 * `check30_ok` (`Safari/Cert30.lean`): the upper-bound certificate check
   and the check of every table row, in one run;
 * `lower30_ok` (`Safari/Lower30.lean`): the table's exact value from a fresh
-  encounter (`main_spec` and `main_strict` only; the other two get it from
-  `check30_ok`);
+  encounter (`main_spec` and `main_strict` only; the others get the table's
+  value from `check30_ok`);
 * `roll_card` (five cases), `flee_card_all`, `shakeThreshold_le`
   (`Safari/Bound/Kernel.lean`): exhaustive counts over the 65536 values of
   one draw.

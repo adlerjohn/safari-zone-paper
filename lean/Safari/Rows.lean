@@ -78,26 +78,38 @@ theorem tableRoots_mem {n F : ℕ} (h1 : 1 ≤ n) (h2 : n ≤ 30) (hF : F = 2 �
     List.not_mem_nil, or_false]
   exact ⟨n - 1, by omega, by omega⟩
 
-/-- **Every row of the table is optimal.** -/
-theorem main_table : MainStatementTable := by
-  intro n F hn1 hn2 hF
+/-- What the checks give for one row: the upper-bound certificate's value at
+the checkpoint, which the table attains. -/
+theorem row_cert {n F : ℕ} (hn1 : 1 ≤ n) (hn2 : n ≤ 30) (hF : F = 2 ∨ F = 3) :
+    ∃ x, cert30.M.get? (⟨n, F, .bt⟩, rootBel) = some x ∧
+      ∀ maxHP, 1 ≤ maxHP → ∀ T, Tmax ≤ T →
+        capW (specTurn chansey maxHP) (tableStrategyAt n F) T [] (checkpoint n F) = x := by
   have h := rows30_ok
   simp only [checkRows, Bool.and_eq_true, List.all_eq_true] at h
   obtain ⟨hall, hroots⟩ := h
   have hr := hroots _ (tableRoots_mem hn1 hn2 hF)
-  obtain ⟨hk, hf, he, -⟩ := check_parts cert30_ok
-  have hsc : inScope 30 ⟨n, F, .bt⟩ = true := by
-    rw [inScope_iff]
-    exact ⟨hn2, by rcases hF with rfl | rfl <;> simp [factorSet]⟩
   unfold checkRoot at hr
   split at hr
   · rename_i x r y hx hy
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hr
     obtain ⟨rfl, hrT⟩ := hr
     have hcp : checkpoint n F = emb ⟨n, F, .bt⟩ 0 := rfl
-    refine ⟨x, fun maxHP hHP _ => ⟨fun σ T => ?_, fun T hT => ?_⟩⟩
-    · rw [hcp]; exact upper_at hHP hk hf he hsc hy σ T
-    · rw [hcp]; exact lower_at hHP hall hx T (by omega)
+    refine ⟨x, hy, fun maxHP hHP T hT => ?_⟩
+    rw [hcp]; exact lower_at hHP hall hx T (by omega)
   · simp at hr
+
+theorem row_scope {n F : ℕ} (hn2 : n ≤ 30) (hF : F = 2 ∨ F = 3) :
+    inScope 30 ⟨n, F, .bt⟩ = true := by
+  rw [inScope_iff]
+  exact ⟨hn2, by rcases hF with rfl | rfl <;> simp [factorSet]⟩
+
+/-- **Every row of the table is optimal.** -/
+theorem main_table : MainStatementTable := by
+  intro n F hn1 hn2 hF
+  obtain ⟨x, hy, hl⟩ := row_cert hn1 hn2 hF
+  obtain ⟨hk, hf, he, -⟩ := check_parts cert30_ok
+  have hcp : checkpoint n F = emb ⟨n, F, .bt⟩ 0 := rfl
+  refine ⟨x, fun maxHP hHP _ => ⟨fun σ T => ?_, fun T hT => hl maxHP hHP T hT⟩⟩
+  rw [hcp]; exact upper_at hHP hk hf he (row_scope hn2 hF) hy σ T
 
 end Safari

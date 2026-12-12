@@ -1,15 +1,17 @@
 # Trusted base
 
 What a reader must accept for `Safari.main_spec`, `Safari.main_table`,
-`Safari.main_strict` and `Safari.main_table_strict` to mean what they say.
+`Safari.main_strict`, `Safari.main_table_strict`, `Safari.main_random` and
+`Safari.main_history` to mean what they say.
 
 ## Definitions to review
 
 `SafariCompute/Types.lean`, `SafariCompute/Spec.lean`,
 `Safari/Statement/Game.lean`, `Safari/Statement/Table.lean`,
-`Safari/Statement/Main.lean`, and for the other three theorems also
-`Safari/Statement/Rows.lean` and `Safari/Statement/Strict.lean` (see
-`README.md`), about 520 lines in all. Everything else is proof.
+`Safari/Statement/Main.lean`, and for the other theorems also
+`Safari/Statement/Rows.lean`, `Safari/Statement/Strict.lean`,
+`Safari/Statement/Random.lean` and `Safari/Statement/History.lean` (see
+`README.md`), about 640 lines in all. Everything else is proof.
 
 ## Assumptions
 
@@ -50,16 +52,19 @@ than proved.
 
 ## Scope
 
-* `Strategy` is a deterministic function of the observation history. A
-  randomized strategy is a mixture of deterministic ones, and its capture
-  probability is the corresponding average, so the upper bound covers it too;
-  this step is not formalized.
+* `Strategy` is a deterministic function of the observation history.
+  `main_random` covers randomized strategies: after each history the player
+  picks each action with some probability, using randomness of their own
+  that is independent of the game's draws (`capR` builds this independence
+  in, as `capW` builds in A1). None beats `Vstar`, or the table from a
+  checkpoint.
 * `capW` counts unmodelled behaviour (`stuck`) as a capture, which only makes
   the upper bound harder to prove. `main_strict` and `main_table_strict`
   prove the same statements with `stuck` counted as a failure, so no clause
   depends on the convention.
-* `main_table` starts each strategy at a checkpoint with an empty history. A
-  strategy that also knows how the checkpoint was reached is, for each such
-  past, a strategy of this kind: at a checkpoint the hidden state is fully
-  known (no active counter), and later draws are independent of earlier
-  ones. This reduction is not formalized.
+* `main_table` starts each strategy at a checkpoint with an empty history.
+  `main_history` covers a checkpoint reached partway through an encounter,
+  by any sequence of actions and possible draws: the hidden state there is
+  the checkpoint state of the ball count and catch factor seen so far, and,
+  if that factor is 2 or 3 (the table's two columns), a strategy that may
+  use the history gains nothing from it.

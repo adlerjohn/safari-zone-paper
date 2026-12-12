@@ -505,7 +505,8 @@ on capture, 0 otherwise.
 \end{definition}
 
 An \emph{observable strategy} chooses each action as a function of
-everything observed so far.  The Lean statement (\S\ref{sec:lean}) uses
+everything observed so far.  A player may also randomize, with coins of
+their own; \S\ref{sec:lean} shows that this does not help.  The Lean statement (\S\ref{sec:lean}) uses
 exactly these notions: an observation is the triple of the action, the
 number of shakes of a failed ball, and the end-of-turn message, and a
 strategy is any function from the list of observations so far to the next
@@ -606,7 +607,7 @@ theorem is not formalized in Lean.  For Chansey, the Lean proof of
 \S\ref{sec:lean} gives a machine-checked instance that does not depend on
 it: Theorem~\ref{thm:main} exhibits a two-column table and proves it
 optimal, against all observable strategies, from every checkpoint the
-table covers.
+table covers, however that checkpoint was reached.
 
 \subsection{Exact value recursion and upper bound}
 
@@ -905,9 +906,7 @@ averaged exactly over all $65536^5$ values of its draws, the
 idealization of Remark~\ref{rem:rng}.  A strategy is any function from
 the list of observations so far (Definition~\ref{def:pomdp}) to the next
 action, so the statement covers every observable strategy, not only
-lookup tables.  (A randomized strategy is a mixture of these, and its
-capture probability is the corresponding average, so the bound covers it
-too; this step is not formalized.)  The lookup-table strategy is defined
+lookup tables.  The lookup-table strategy is defined
 from the 60 strings of Appendix~\ref{app:table}, which the artifact
 generates into the statement, exactly as a player uses them: play the
 string of the current checkpoint, and re-enter the table at every
@@ -921,18 +920,47 @@ establishes:
 \item[(ii)] from each of the 60 checkpoints $(n, F)$ with
   $1 \le n \le 30$ and $F \in \{2, 3\}$, the same holds for some value in
   place of $V^*$: no strategy does better than the table played from
-  there.
+  there;
+\item[(iii)] the upper bounds of (i) and (ii) hold for randomized
+  strategies too;
+\item[(iv)] after any history that the game can produce from a fresh
+  encounter, if the next turn is a checkpoint, then the hidden state is
+  $(n, F, \varnothing, 0)$ for the $n$ and $F$ that the player computes
+  from the history; and if $F \in \{2, 3\}$, then no strategy,
+  deterministic or randomized, that may use the history does better than
+  the table continuing from there.
 \end{enumerate}
 Capture probabilities are non-decreasing in $T$, so a bound for every $T$
-bounds the probability of eventual capture.  A strategy in (ii) starts
-with an empty history; knowing how the checkpoint was reached would not
-help, since there the hidden state is known.  The definition counts
+bounds the probability of eventual capture.
+
+Parts (iii) and (iv) close two gaps between (i)--(ii) and the claim that
+the table is optimal.  First, a \emph{randomized} strategy chooses, after each
+history, each action with some probability, using a coin of its own that
+is independent of the game's draws.  Such a strategy is a mixture of
+deterministic ones and captures with the corresponding average
+probability, so it cannot beat the best of them; part~(iii) proves this
+without building the mixture, which would need a probability space for
+the coins.  Second, a strategy in (ii) starts at the checkpoint with an
+empty history.  A player who reaches a checkpoint partway through an
+encounter remembers how they got there (``I have already thrown two
+rocks'') and might act on it.  Part~(iv) says that this cannot help:
+along every possible play, the counters are zero whenever the message is
+\emph{watching}, and the ball count and catch factor are those the
+player computes, which is Lemma~\ref{lem:checkpoints}(b) for every
+history.  So the past fixes the hidden state at the checkpoint, and
+since later draws are independent of earlier ones, it says nothing more
+about the future.  For each history, a strategy that uses it is a
+strategy of (ii) started at that checkpoint.  The table itself plays
+from a reached checkpoint exactly as in (ii), since it re-enters at
+every \emph{watching} message.
+
+The definition counts
 behaviour outside the model (a ball thrown with none left, say) as a
 capture, which can only make the upper bound harder to prove.  A further
 theorem shows that no strategy can reach such behaviour, so (i) and (ii)
 hold equally with it counted as a failure.
 
-\paragraph{The proof.}  It has four parts.
+\paragraph{The proof.}  It has five parts.
 \begin{enumerate}
 \item A general lemma: a nonnegative function $U$ on belief states that
   satisfies the Bellman inequality---the value of every action, computed
@@ -962,6 +990,14 @@ hold equally with it counted as a failure.
   that ranks decrease along transitions, which gives the table's exact
   capture probability, and that the value at each checkpoint equals the
   bound of part~2 there.
+\item Parts (iii) and (iv) reuse these certificates.  For (iii), the
+  lemma of part~1 also holds for randomized strategies: a randomized
+  strategy's value is a weighted average of the values of the four
+  actions, with weights that sum to one, and the Bellman inequality
+  bounds each of these by $U$.  For (iv), an induction over turns proves
+  the invariant above for every reachable state.  Dropping the history
+  then turns a strategy at a reached checkpoint into one that starts there
+  afresh, with the same capture probability, and (ii) and (iii) apply.
 \end{enumerate}
 The two checks run as compiled code (Lean's \code{native\_decide}),
 because Lean's kernel cannot evaluate millions of exact rational
@@ -970,11 +1006,12 @@ proof trusts.
 
 \paragraph{What the proof trusts.}  Besides Lean and its compiler, a
 reader must accept the definitions of the statement---the model, the
-capture probability, the table and the theorems, about 520 lines---and
-the modelling assumptions they encode: independent uniform draws
-(Remark~\ref{rem:rng}), a floor square root for the BIOS call
-\code{Sqrt}, the turn order of \S\ref{sec:turns}, the start of the
-encounter, and that nothing the player sees depends on the hidden counter
+capture probability, the table and the theorems, about 640 lines---and
+the modelling assumptions they encode: uniform draws, independent of
+each other (Remark~\ref{rem:rng}) and of a randomized strategy's coins;
+a floor square root for the BIOS call
+\code{Sqrt}; the turn order of \S\ref{sec:turns}; the start of the
+encounter; and that nothing the player sees depends on the hidden counter
 beyond the message and the throw outcome.  The transcription of
 \S\ref{sec:mechanics} into Lean is part of the statement and is trusted,
 not proved; every function cites its source lines, against which each was
@@ -985,7 +1022,8 @@ checked.  The file \code{lean/TRUST.md} lists all of this.
 
 \begin{theorem}[optimal Chansey capture]\label{thm:main}
 For a fresh Chansey encounter with 30 Safari Balls, the maximal capture
-probability over all observable strategies is exactly
+probability over all observable strategies, deterministic or randomized,
+is exactly
 \[
 V^{*} \;=\; \optExactDecimal\ldots
 \]
@@ -999,12 +1037,14 @@ Appendix~\ref{app:table}, whose opening string is
 Optimal play from a fresh encounter reaches checkpoints only with
 $F \in \chanseyCheckpointFactors$, so two table columns suffice.
 More generally, from every checkpoint with $1 \le n \le 30$ balls and
-catch factor $F$ in either column, playing the table is optimal.
+catch factor $F$ in either column, playing the table is optimal, whether
+the encounter starts there or reaches it after any history.
 \end{theorem}
 
 \begin{proof}
-Parts (i) and (ii) of the Lean proof of \S\ref{sec:lean}, the theorems
-\code{main\_spec} and \code{main\_table}.  The rational $V^*$ is the value
+Parts (i)--(iv) of the Lean proof of \S\ref{sec:lean}, the theorems
+\code{main\_spec}, \code{main\_table}, \code{main\_random} and
+\code{main\_history}.  The rational $V^*$ is the value
 the search computed at $s_0$; the Lean statement contains it verbatim.
 For a fresh encounter, the certificate check of \S\ref{sec:cert} with
 Corollary~\ref{cor:opt} and \S\ref{sec:extract} gives a second proof,
@@ -1083,8 +1123,9 @@ flee protection it buys.
 \label{sec:checking}
 
 To check Theorem~\ref{thm:main}, build the Lean proof (\code{lake build}
-in \code{lean/}) and list the axioms that \code{main\_spec} and
-\code{main\_table} depend on (\code{\#print axioms}).  Besides Lean's
+in \code{lean/}) and list the axioms that \code{main\_spec},
+\code{main\_table}, \code{main\_random} and \code{main\_history}
+depend on (\code{\#print axioms}).  Besides Lean's
 three standard axioms, the only ones are those that \code{native\_decide}
 generates for the computations it runs: the certificate checks and a few
 exhaustive counts over the values of a single draw.  The build runs the

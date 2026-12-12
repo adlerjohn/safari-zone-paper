@@ -1,14 +1,15 @@
 # Trusted base
 
-What a reader must accept for `Safari.main_spec` (and `Safari.main_strict`) to
-mean what they say.
+What a reader must accept for `Safari.main_spec`, `Safari.main_table` and
+`Safari.main_strict` to mean what they say.
 
 ## Definitions to review
 
 `SafariCompute/Types.lean`, `SafariCompute/Spec.lean`,
 `Safari/Statement/Game.lean`, `Safari/Statement/Table.lean`,
-`Safari/Statement/Main.lean`, and for `main_strict` also
-`Safari/Statement/Strict.lean` (see `README.md`). Everything else is proof.
+`Safari/Statement/Main.lean`, and for `main_table` and `main_strict` also
+`Safari/Statement/Rows.lean` and `Safari/Statement/Strict.lean` (see
+`README.md`). Everything else is proof.
 
 ## Assumptions
 

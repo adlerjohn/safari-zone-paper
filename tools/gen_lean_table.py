@@ -2,12 +2,17 @@
 
 Inputs : results/optimal_policy.json, results/optimum_30_exact_rational.txt
 Output : lean/Safari/Statement/Table.lean (the lookup table and V* literals)
+
+Only the columns F = 2 and F = 3 are written: the table of the paper's
+Appendix A.  The Lean theorem `main_table` proves that these two columns are
+optimal from every checkpoint they cover, so no other column is needed.
 """
 import json
 import os
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 ACT = {"L": ".ball", "T": ".bait", "R": ".rock"}
+COLUMNS = (2, 3)
 
 
 def main() -> None:
@@ -32,20 +37,22 @@ def main() -> None:
         "denominator (≈ 0.190779349938). -/",
         f"def Vstar : Rat := ({num} : Nat) / ({den} : Nat)",
         "",
-        "/-- The certified lookup table: `table n F` is the action string to play",
-        "from a \"watching\" checkpoint with `n` balls and catch factor `F`.  Empty for",
-        "contexts outside the table. -/",
+        "/-- The lookup table of the paper's Appendix A: `table n F` is the action",
+        "string to play from a \"watching\" checkpoint with `n` balls and catch factor",
+        "`F ∈ {2, 3}`.  Empty for contexts outside the table. -/",
         "def table : Nat → Nat → List Act",
     ]
     for key in sorted(table, key=lambda k: tuple(map(int, k.split(",")))):
         b, F = map(int, key.split(","))
+        if F not in COLUMNS:
+            continue
         acts = ", ".join(ACT[c] for c in table[key])
         lines.append(f"  | {b}, {F} => [{acts}]")
     lines += ["  | _, _ => []", "", "end Safari", ""]
     out = os.path.join(ROOT, "lean", "Safari", "Statement", "Table.lean")
     with open(out, "w") as fh:
         fh.write("\n".join(lines))
-    print("wrote", out, len(table), "table entries")
+    print("wrote", out, sum(1 for l in lines if l.startswith("  | ") and "_" not in l), "table entries")
 
 
 if __name__ == "__main__":

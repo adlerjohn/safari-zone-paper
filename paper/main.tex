@@ -10,7 +10,8 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={Provably Optimal Capture of Chansey in the
+\hypersetup{pdfauthor={John Adler},
+  pdftitle={Provably Optimal Capture of Chansey in the
   Pok\'emon FireRed/LeafGreen Safari Zone}}
 \usepackage{longtable}
 
@@ -51,47 +52,34 @@
 \emergencystretch=1.5em
 
 \title{Provably Optimal Capture of Chansey in the Pok\'emon
-  FireRed/LeafGreen Safari Zone:\\
-  An Exact Analysis of a Partially Observable Catch-or-Flee Process}
-\author{Prepared for the Safari Zone research community\thanks{%
+  FireRed/LeafGreen Safari Zone\thanks{%
   This work builds directly on the research of Professor Rex
   (Rex\_PHD), \emph{Kanto Safari Zone Research} v6.0b
   \cite{rexpdf,rexrepo}, and on the pret \code{pokefirered}
   decompilation project \cite{pokefirered}.  All code, exact values, and
-  reproduction instructions accompany this paper.}}
+  reproduction instructions are available at
+  \url{https://github.com/adlerjohn/safari-zone-paper}.}}
+\author{John Adler\\
+  \href{mailto:john.adler@protonmail.ch}{\texttt{john.adler@protonmail.ch}}}
 \date{November 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We determine the exact optimal strategy for capturing Chansey in the Safari
-Zone of \emph{Pok\'emon FireRed/LeafGreen} (FR/LG).  Starting from the
-byte-matching \code{pokefirered} decompilation, we transcribe the complete
-integer arithmetic of the Safari game --- catch factors, bait and rock
-counters, flee checks, ball shake checks, and the biased pseudo-random
-reductions --- into exact rational form, under the standard idealization
-that successive random draws are independent and uniform (we show that the
-game's actual generator moves per-ball capture probabilities by at most
-\lcgMaxRel{} relative).  We formalize an encounter as a partially observable
-Markov decision process (POMDP), prove that some optimal strategy is a
-family of action strings indexed by ball count and catch factor at
-``watching'' checkpoints, and solve the POMDP exactly by a branch-and-bound
-dynamic program over \numPomdpStates{} belief states, certified a posteriori
-by an exact Bellman check.  The optimal capture probability from a fresh
-encounter with 30 balls is $\optExactDecimal\ldots$
-($\approx\numPomdpThirtyShort\%$), attained by the lookup-table strategy
-whose opening line is \code{TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL}
-(\code{T}~=~bait, \code{L}~=~ball, \code{R}~=~rock).  This certifies that
-Professor Rex's Chansey tables are exactly optimal and sharpens his
-headline figure of $19.08\%$ to an exact rational.  A full-information
-relaxation yields an exact upper bound of $\numFullObsThirty\%$; the gap
-between the two is the cost of the hidden bait counter.  We also audit
-Rex's reading of the decompiled code and his calculator.  His central
-discoveries are confirmed; we identify four errors, none of which affects
-his Chansey tables.  Most notably, the catch factor is \emph{reset to its
-base value} when rock-induced anger expires (\code{battle\_main.c:4344},
-E1).
+Chansey is the hardest target in the Safari Zone of \emph{Pok\'emon
+FireRed/LeafGreen}: the player throws balls, bait, or rocks while the
+Pok\'emon may flee.  We determine the exact optimal capture strategy.
+Transcribing the game's integer arithmetic from the \code{pokefirered}
+decompilation into exact rational form, we model an encounter as a
+partially observable Markov decision process, since the bait counter is
+hidden from the player, and solve it exactly over \numPomdpStates{} belief
+states.  With 30 balls the optimal capture probability is
+$\optExactDecimal\ldots$ ($\approx\numPomdpThirtyShort\%$), certifying that
+Professor Rex's Chansey tables are exactly optimal.  Full information
+would raise this only to $\numFullObsThirty\%$, the cost of the hidden
+counter.  An audit of Rex's work confirms his central findings and
+identifies four errors, none of which affects his Chansey tables.
 \end{abstract}
 
 \section{Introduction}
@@ -365,8 +353,8 @@ exclusivity of eating and anger.  We found four errors.
   would compute \code{int(factor * 0.5 * bait)}, which for \code{bait} $=2$
   even returns the unmodified factor, but it is only ever called with
   \code{bait} $\in \{0,1\}$).  The game halves on every bait down to the
-  floor of 3.  (Rex's text has this right --- ``The catch factor can be
-  influenced by multiple baits, or rocks'' \cite[p.~2]{rexpdf} --- so E3
+  floor of 3.  (Rex's text has this right---``The catch factor can be
+  influenced by multiple baits, or rocks'' \cite[p.~2]{rexpdf}---so E3
   and E4 are limitations of the calculator's state, not misreadings of the
   code.)  For Chansey any sequence of baits ends at $F=3$, so no published
   number is affected.
@@ -479,8 +467,8 @@ E1 is announced by the transition angry $\to$ watching).  The payoff is 1
 on capture, 0 otherwise.
 \end{definition}
 
-The only quantity the player cannot observe is the counter value $v$ ---
-how many eating/angry turns remain.  Its belief is the decision-relevant
+The only quantity the player cannot observe is the counter value $v$---how
+many eating/angry turns remain.  Its belief is the decision-relevant
 state \cite{smallwood}, and it is genuinely load-bearing: the
 full-information optimum (Proposition~\ref{prop:ub}) re-baits exactly when
 $v=1$, which an actual player cannot implement.
@@ -515,8 +503,8 @@ is active ends the turn either with the same message or with
 before the next checkpoint the message after each turn is \emph{eating}
 if the most recent bait/rock throw was a bait and \emph{angry} if it was
 a rock: a function of the actions alone.  (The message may change from
-\emph{eating} to \emph{angry} within a stretch --- the optimal Chansey
-string does this --- but only because the player threw a rock.)  The
+\emph{eating} to \emph{angry} within a stretch---the optimal Chansey
+string does this---but only because the player threw a rock.)  The
 remaining observations are the throw outcomes: a capture or a flee ends
 the game, and a failed ball's shake count is independent of the hidden
 counter.  Hence, conditional on reaching a given turn of a stretch, the
@@ -576,9 +564,9 @@ c(F) + (1 - c(F))(1 - f_\omega)\,
 \end{equation}
 with $V(0,\cdot) = 0$.  Here $F_T, F_R$ are the bait/rock factor updates;
 $\mathcal{T}_\omega(\beta)$ is the exact convolution of the roll
-\eqref{eq:mod5} with the bait counter --- distributed as $\beta$ if
+\eqref{eq:mod5} with the bait counter---distributed as $\beta$ if
 $\omega = $ eating and equal to 0 otherwise, since at most one counter is
-active --- followed by the cap at 6 and the decrement (the bait also zeroes
+active---followed by the cap at 6 and the decrement (the bait also zeroes
 the rock counter); $\mathcal{R}_\omega$ is defined symmetrically.  The
 $L$-branch expectation runs over the observed decrement: with probability $\beta(1)$ the mon switches to
 watching (with $F' = F_0$ if $\omega =$ angry, the E1 reset), else the
@@ -713,8 +701,8 @@ effect).
 For $\ruleFromN \le n \le 30$ every optimal string is generated by a single
 rule: \emph{open with two baits; then, after each bait, if five or fewer
 balls remain throw them all with the rock just before the last one;
-otherwise throw the next run of balls --- three, two, three, two,
-\dots\ --- and bait again.}  (We checked this rule against the certified
+otherwise throw the next run of balls---three, two, three, two,
+\dots---and bait again.}  (We checked this rule against the certified
 table; it also gives $\sigma_{n,2}$ for $n \in \{\ruleAlsoUnbaited\}$.)
 
 \begin{table}[ht]
@@ -842,8 +830,8 @@ correction, but his numbers for the alternatives do not.
 \subsection{Monte Carlo confirmation}
 
 A simulator of the decompiled turn loop (\code{code/faithful\_sim.py}),
-written to share no code with the exact pipeline --- every formula is
-transcribed again from the C source --- executed the optimal lookup table
+written to share no code with the exact pipeline---every formula is
+transcribed again from the C source---executed the optimal lookup table
 for \mcN{} encounters: capture frequency $\mcEstimate\%$ (s.e.\
 $\mcSE$~pp), $z = \mcZ$ against the exact $\numPomdpThirty\%$.  Like the
 agreement with Rex's calculator and with our exact policy evaluator, this
@@ -880,8 +868,8 @@ observable stochastic control problem whose exact solution needs integer
 transition laws recovered from a decompilation, a normal-form theorem to
 tame the strategy space, an information-relaxation bound, and a certified
 exact dynamic program over \numPomdpStates{} belief states.  For Chansey,
-the community's best-known answer --- Professor Rex's bait-heavy
-lookup tables --- is exactly optimal, and its published value was correct
+the community's best-known answer---Professor Rex's bait-heavy
+lookup tables---is exactly optimal, and its published value was correct
 to all four reported digits.
 
 The main limitations are the scope of the objective (one encounter, not a
@@ -889,16 +877,17 @@ whole Safari Game) and the i.i.d.\ idealization of the generator
 (Remark~\ref{rem:rng}).
 
 \paragraph{Artifact.}  All code (exact solvers, evaluators, tests, with
-Rex's V6 calculator pinned as a git submodule) and machine-readable results
-accompany this paper.  The Chansey POMDP solve takes about
+Rex's V6 calculator \cite{rexrepo} pinned as a git submodule) and
+machine-readable results are available in the accompanying repository
+\cite{artifact}.  The Chansey POMDP solve takes about
 \pomdpSolveMinutes{} minutes in pure Python, plus about
 \pomdpVerifyMinutes{} minutes for the certificate; the steps that
 regenerate every number in this paper are listed in
 Appendix~\ref{app:repro}.
 
 \paragraph{Acknowledgments.}  Professor Rex (Rex\_PHD) for the research
-program this paper completes, and the pret project for the
-decompilation that made exactness possible.
+program this paper completes \cite{rexpdf,rexrepo}, and the pret project
+for the decompilation that made exactness possible \cite{pokefirered}.
 
 \begin{thebibliography}{99}
 \bibitem{rexpdf} Professor Rex (Rex\_PHD).
@@ -932,8 +921,12 @@ decompilation that made exactness possible.
 \bibitem{brownsmithsun} D.~B. Brown, J.~E. Smith, and P.~Sun.  Information
   relaxations and duality in stochastic dynamic programs.
   \emph{Operations Research} 58(4):785--801, 2010.
+\bibitem{artifact} J.~Adler.  \emph{safari-zone-paper} repository: code,
+  results, and reproduction instructions for this paper.
+  \url{https://github.com/adlerjohn/safari-zone-paper}.
 \end{thebibliography}
 
+\clearpage
 \appendix
 
 \section{The certified optimal lookup table for Chansey}
@@ -965,22 +958,21 @@ For $n \ge \equalFromN$ the two columns coincide:
 After fetching Rex's repository (\code{git submodule update -{}-init}),
 from the \code{code/} directory:
 \begin{enumerate}
-\item \code{python3 run\_results.py} (about \pipelineMinutes{} minutes) ---
-  solves the full-observation MDP and the Chansey POMDP exactly, runs the
+\item \code{python3 run\_results.py} (about \pipelineMinutes{} minutes)---solves
+  the full-observation MDP and the Chansey POMDP exactly, runs the
   Bellman certificate, benchmarks against Rex's V6 calculator, and
   writes \code{results/results.json}, \code{results/numbers.tex} and the
   exact rational of Theorem~\ref{thm:main}.
 \item \code{python3 mc\_confirm.py} (optional, about 7 minutes for the
-  default $10^8$ encounters) --- Monte Carlo confirmation.
+  default $10^8$ encounters)---Monte Carlo confirmation.
 \item \code{python3 lcg\_check.py} (optional, needs \code{numpy}, about
-  8 minutes) --- the generator check of Remark~\ref{rem:rng}.
-\item \code{python3 gen\_tables.py} --- writes the tables and macros in
+  8 minutes)---the generator check of Remark~\ref{rem:rng}.
+\item \code{python3 gen\_tables.py}---writes the tables and macros in
   \code{paper/generated/} from the results above.
-\item \code{python3 -m pytest tests/} --- unit tests: primitives against
+\item \code{python3 -m pytest tests/}---unit tests: primitives against
   the PDF's published values and Rex's code; solvers against his lookup
   tables; the exact evaluator against his calculator; Monte Carlo against
   the exact values.
-\item In \code{paper/}: \code{pdflatex main.tex} (twice).
 \end{enumerate}
 
 \end{document}

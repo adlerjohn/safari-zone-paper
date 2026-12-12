@@ -20,7 +20,7 @@ def tableRoots (N : Nat) : List (Nat × Nat) :=
 
 /-- Memoised exploration from every checkpoint of the table (unverified). -/
 def genLowerRows (N : Nat) : LMemo :=
-  ((tableRoots N).foldlM (fun _ p => do
+  ((tableRoots N).foldlM (fun (_ : Unit) (p : Nat × Nat) => do
       let _ ← genL 400 (ctrlAt p.1 p.2) ⟨p.1, p.2, .bt⟩ rootBel
       pure ()) () |>.run {}).2
 

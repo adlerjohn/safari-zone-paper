@@ -773,11 +773,13 @@ establishes:
   there.
 \end{enumerate}
 Capture probabilities are non-decreasing in $T$, so a bound for every $T$
-bounds the probability of eventual capture.  The definition counts
+bounds the probability of eventual capture.  A strategy in (ii) starts
+with an empty history; knowing how the checkpoint was reached would not
+help, since there the hidden state is known.  The definition counts
 behaviour outside the model (a ball thrown with none left, say) as a
 capture, which can only make the upper bound harder to prove.  A further
-theorem shows that no strategy can reach such behaviour, so (i) holds
-equally with it counted as a failure.
+theorem shows that no strategy can reach such behaviour, so (i) and (ii)
+hold equally with it counted as a failure.
 
 \paragraph{The proof.}  It has four parts.
 \begin{enumerate}
@@ -843,8 +845,7 @@ Appendix~\ref{app:table}, whose opening string is
 Optimal play from a fresh encounter reaches checkpoints only with
 $F \in \chanseyCheckpointFactors$, so two table columns suffice.
 More generally, from every checkpoint with $1 \le n \le 30$ balls and
-catch factor $F \in \{2, 3\}$, playing the table is optimal; in
-particular, its two columns suffice.
+catch factor $F$ in either column, playing the table is optimal.
 \end{theorem}
 
 \begin{proof}

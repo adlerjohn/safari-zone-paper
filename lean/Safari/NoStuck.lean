@@ -26,30 +26,37 @@ theorem watches_inv {s : SafariState} (hs : Inv s) : Inv (watchesCarefully chans
   obtain ⟨h1, h2, h3⟩ := hs
   have hF0 : catchFactorInit chansey = 2 := by decide
   unfold watchesCarefully
-  split_ifs <;> simp only [Inv, hF0] <;> omega
+  simp only [Inv, hF0]
+  repeat' split
+  all_goals dsimp only; omega
 
-theorem throwBait_inv {s : SafariState} (hs : Inv s) (r : ℕ) : Inv (throwBait s r) := by
-  obtain ⟨h1, h2, h3⟩ := hs
-  simp only [Inv, throwBait, baitFactor, u8]
-  split_ifs <;> omega
+theorem baitFactor_range : ∀ f < 21, 1 ≤ f → 1 ≤ baitFactor f ∧ baitFactor f ≤ 20 := by
+  decide
 
-theorem throwRock_inv {s : SafariState} (hs : Inv s) (r : ℕ) : Inv (throwRock s r) := by
-  obtain ⟨h1, h2, h3⟩ := hs
-  simp only [Inv, throwRock, rockFactor, u8]
-  split_ifs <;> omega
+theorem rockFactor_range : ∀ f < 21, 1 ≤ f → 1 ≤ rockFactor f ∧ rockFactor f ≤ 20 := by
+  decide
+
+theorem throwBait_inv {s : SafariState} (hs : Inv s) (r : ℕ) : Inv (throwBait s r) :=
+  ⟨hs.1, baitFactor_range s.factor (by have := hs.2.2; omega) hs.2.1⟩
+
+theorem throwRock_inv {s : SafariState} (hs : Inv s) (r : ℕ) : Inv (throwRock s r) :=
+  ⟨hs.1, rockFactor_range s.factor (by have := hs.2.2; omega) hs.2.1⟩
 
 /-- Every continuation of a turn from an `Inv` state is an `Inv` state. -/
 theorem specTurn_inv {maxHP : ℕ} {s : SafariState} (hs : Inv s) {a : Act} {d : Draws}
     {o : Obs} {s' : SafariState} (h : specTurn chansey maxHP s a d = .cont o s') : Inv s' := by
   cases a <;> simp only [specTurn] at h
   · unfold ballTurn at h
-    split_ifs at h with h0 _ _ _ hlast <;> cases h
+    split_ifs at h with h0 _ _ _ hlast
+    cases h
     exact watches_inv ⟨by show 1 ≤ s.balls - 1; omega, hs.2⟩
   · unfold baitTurn at h
-    split_ifs at h <;> cases h
+    split_ifs at h
+    cases h
     exact watches_inv (throwBait_inv hs _)
   · unfold rockTurn at h
-    split_ifs at h <;> cases h
+    split_ifs at h
+    cases h
     exact watches_inv (throwRock_inv hs _)
   · cases h
 
@@ -87,8 +94,7 @@ theorem capW0_eq_capW {maxHP : ℕ} (hHP : 1 ≤ maxHP) (σ : Strategy) :
   | succ T ih =>
     intro h s hs
     simp only [capW0, capW]
-    congr 1
-    refine Finset.sum_congr rfl fun d _ => ?_
+    refine congrArg (· / (65536 ^ 5 : ℚ)) (Finset.sum_congr rfl fun d _ => ?_)
     rcases hx : specTurn chansey maxHP s (σ h) d with _ | _ | _ | ⟨o, s'⟩
     · rfl
     · rfl

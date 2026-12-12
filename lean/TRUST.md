@@ -18,12 +18,10 @@ What a reader must accept for `Safari.main_spec`, `Safari.main_table` and
 | A1 | Successive `Random()` outputs are independent and uniform on 0…65535 (excludes RNG manipulation; see the paper's Remark 1 for the size of the deviation of the real generator). | built into `capW` |
 | A2 | The GBA BIOS call `Sqrt` (`svc 0x8`) returns the floor square root. | `Nat.sqrt` in `shakeRoot` |
 | A3 | Each turn the engine runs the flee check, then the player's routine, then `HandleAction_WatchesCarefully`; the encounter ends on capture, flee, run, or a failed last ball. | `specTurn` |
-| A7 | Encounter start: 30 balls, base catch/escape factors, no counters, full HP, no status, Safari battle flags. | `initState`, `ballOdds` |
-| A8 | Nothing the player sees depends on the hidden counter beyond the message and the throw outcome. | `Obs` |
+| A4 | Encounter start: base catch and escape factors, no counters, full HP, no status, Safari battle flags; 30 balls for `main_spec`. A checkpoint of `main_table` is the same state with `n` balls and catch factor `F`. | `initState`, `checkpoint`, `ballOdds` |
+| A5 | Nothing the player sees depends on the hidden counter beyond the message and the throw outcome. | `Obs` |
+| A6 | The Lean kernel, and the Lean compiler for `native_decide`. | `native_decide` uses (list pending re-check) |
 | C | `SafariCompute/Spec.lean` faithfully transcribes the C routines. | trusted (see below) |
-| A10 | The Lean kernel, and the Lean compiler for `native_decide`. | `native_decide` uses (list pending re-check) |
-
-
 
 The certificate data itself is produced by unverified solvers; only the
 checkers' results are trusted, and their soundness is proved.
@@ -59,3 +57,8 @@ than proved.
 * `capW` counts unmodelled behaviour (`stuck`) as a capture, which only makes
   the upper bound harder to prove. `main_strict` proves the same statement with
   `stuck` counted as a failure, so neither clause depends on the convention.
+* `main_table` starts each strategy at a checkpoint with an empty history. A
+  strategy that also knows how the checkpoint was reached is, for each such
+  past, a strategy of this kind: at a checkpoint the hidden state is fully
+  known (no active counter), and later draws are independent of earlier
+  ones. This reduction is not formalized.

@@ -130,9 +130,11 @@ Chansey.
   (balls-only, single-bait) as finite geometric sums.
 \item \textbf{Exact optimality} (\S\ref{sec:pomdp}--\ref{sec:results}).
   We prove a normal form for optimal observable strategies, solve the
-  POMDP exactly over the full 30-ball horizon, and certify the solution
-  with an exact Bellman check whose soundness we prove.  Rex's Chansey
-  tables are certified optimal, row by row.
+  POMDP exactly over the full 30-ball horizon by an exhaustive
+  branch-and-bound search, and certify the solution with an exact Bellman
+  check whose soundness we prove.  Rex's Chansey tables are certified
+  optimal, row by row, and evaluating the optimal table exactly
+  reproduces the optimum.
 \item \textbf{Benchmarks} (\S\ref{sec:benchmarks}).  Agreement of our exact
   evaluator with Rex's calculator where his model is exact, quantified
   model error where it is not, and an independently written Monte Carlo
@@ -546,7 +548,7 @@ factor $F$ that optimal play can reach.  Other strategies can reach
 checkpoints with $F \in \{4,5,6,8,10\}$ (for example after a bait thrown
 on top of two rocks); whether two columns $F \in \{2,3\}$ suffice is a
 property of the optimum, which we verify computationally in
-\S\ref{sec:results}.
+\S\ref{sec:extract}.
 
 \subsection{Exact value recursion and upper bound}
 
@@ -630,18 +632,88 @@ Either way the original strategy is strictly improved.
 \section{Exact solution of the POMDP}
 \label{sec:results}
 
-\subsection{Algorithm and certificate}
+The target is $V^* = V(s_0)$: the optimal value, over all observable
+strategies, of the fresh encounter $s_0$ with 30 balls, catch factor
+$F_0$ ($= 2$ for Chansey), no active counter, and Chansey watching.  The
+fresh encounter is a checkpoint (Theorem~\ref{thm:normalform}).  We call
+the checkpoint with $n$ balls and factor $F$ the \emph{watching context}
+$(n, F)$; its hidden state is $(n, F, \varnothing, 0)$.  Every other state
+of \eqref{eq:bellman} is a \emph{belief state} $(n, F, \omega, \beta)$ with
+$\omega \in \{\text{eating}, \text{angry}\}$.  An exact, exhaustive search
+fills a table of values and actions (\S\ref{sec:search}).  A certificate,
+checked separately, proves the table correct (\S\ref{sec:cert}).  $V^*$
+and the optimal strings are then read off the table
+(\S\ref{sec:extract}--\ref{sec:mainresult}).  Section~\ref{sec:checking}
+explains how to check each step and compares the cost of checking with
+the cost of the search.
 
-We evaluate \eqref{eq:bellman} bottom-up over ball levels
-$n = 1, \dots, 30$.  Within a level, the bait/rock branches are explored
-by depth-first search with exact rational arithmetic; Lemma~\ref{lem:cycle}
-cuts cyclic branches, and sibling actions are pruned with the exact upper
-bound of Proposition~\ref{prop:ub}.  Belief states are memoized exactly.
-Because pruning and memoization interact with cycle cuts, we do not trust
-the search blindly.  After it completes we recompute, for every one of the
-\numPomdpStates{} memoized belief states and every watching context, all
-three action values from the stored table, and check the conditions of
-the following proposition exactly.
+\subsection{Exact exhaustive search}
+\label{sec:search}
+
+The search assigns to each state $s$ it visits a value $\hat V(s)$ and an
+action $\hat a(s) \in \{L, T, R\}$.  It has two nested parts.
+
+\paragraph{Outer loop over ball levels.}  For $n = 1, \dots, 30$ and each
+of the ten catch factors Chansey can reach (\watchingContexts{} watching
+contexts in all), it sets
+\[
+\hat V(n, F) = \max\bigl\{\, c(F) + (1-c(F))(1-f_w)\,\hat V(n{-}1, F),\;
+  (1-f_w)\,\hat V(s_T),\; (1-f_w)\,\hat V(s_R) \,\bigr\},
+\]
+with $\hat V(0, F) = 0$ and $f_w$ the watching flee probability.  A ball
+thrown at a watching mon leads to the watching context $(n{-}1, F)$,
+solved at the previous level.  A bait or a rock leads to the belief state
+$s_T$ or $s_R$ at level $n$, whose value the inner search supplies.
+
+\paragraph{Inner search over belief states.}  A depth-first search
+evaluates \eqref{eq:bellman} at a belief state from the values of its
+successors.  A ball moves down to level $n{-}1$: with probability
+$\beta(1)$ to a watching context, already solved, and otherwise to a
+belief state at level $n{-}1$, which is evaluated recursively.  A bait or
+a rock stays at level $n$, so within a level the search can run into
+cycles.  Each evaluated state is stored with its value and action, so
+each belief state is expanded once.
+
+\paragraph{Exhaustiveness.}  At every state it visits, the search accounts
+for all three actions.  Each is either
+(1)~\emph{evaluated exactly}, by recursion;
+(2)~\emph{eliminated by the bound}: its value, computed with the upper
+bound $U$ of Proposition~\ref{prop:ub} in place of the unknown successor
+value, is at most the best exact action value already found at this
+state, so it cannot be strictly better; or
+(3)~\emph{eliminated by domination}: its successor is the state itself or
+is already on the search stack, so it closes a within-level cycle, which
+Lemma~\ref{lem:cycle} shows is strictly dominated.
+No action is discarded without a proof that some strategy the search
+does explore is at least as good, so the search implicitly enumerates all
+observable strategies.  By Theorem~\ref{thm:normalform}(d) these may be taken to be
+lookup tables, and the enumeration includes tables with a column for
+every reachable catch factor, not only $F \in \{2, 3\}$.  The search
+terminates: each level has finitely many reachable belief states
+(Theorem~\ref{thm:normalform}(d)), and the stack check forbids revisiting
+one along a branch.
+
+\paragraph{Exactness.}  Every probability, belief and value is held as an
+exact rational (Python's \code{fractions.Fraction}).  Comparisons are
+exact, and no floating-point number or tolerance enters.
+
+\paragraph{Scale.}  For Chansey the search stores \numPomdpStates{} belief states.  Of the
+\actionsTotal{} actions at stored states and watching contexts,
+\actionsExact{} were evaluated exactly, \actionsPruned{} were eliminated
+by the bound, and \actionsCut{} by domination.  The search takes about
+\pomdpSolveMinutes{} minutes on one core.
+
+\paragraph{Why the search alone is not a proof.}  Memoization and cycle
+cuts interact.  A value computed while some ancestor $u$ is on the stack
+omits the actions that lead back to $u$.  The omission is justified on
+that branch, but the stored value is reused on other branches, where $u$
+is not an ancestor and the omitted action might be the best one.  Rather
+than argue that this never happens, we check the finished table with the
+following certificate, which does not depend on how the table was
+produced.
+
+\subsection{Certificate}
+\label{sec:cert}
 
 \begin{proposition}[certificate soundness]\label{prop:cert}
 Let $S$ be the set of memoized belief states and watching contexts, with
@@ -667,12 +739,84 @@ $U \ge V$, conditions (i)--(ii) give $\hat V \ge T' \hat V$; iterating,
 $\hat V \ge (T')^k \hat V \to V|_S$.
 \end{proof}
 
-The check found zero violations: every chosen action has an exactly known
-successor, and every alternative is dominated.  The certificate rests on
-the exact upper bound of Proposition~\ref{prop:ub}, itself verified by an
-exact Bellman check.
+\paragraph{The check.}  The certificate check is one pass over $S$.  For
+each state $s$ it recomputes the three action values from the stored
+table by one step of \eqref{eq:bellman}, using $\hat V$ for successors in
+$S$ and $U$ for successors outside it, and tests (i) and (ii) by exact
+comparison of rationals.  It does not recurse, keeps no stack, prunes
+nothing and cuts no cycles, and it checks each state on its own, in any
+order.  It relies only on the one-step transition law and on the bound
+$U$, which is verified by an exact Bellman check of the full-observation
+MDP (\S\ref{sec:pomdp}).  For Chansey the check finds zero violations:
+every chosen action has an exactly known successor, and every alternative
+is dominated.  The test suite confirms that the check is not vacuous: it
+rejects a table in which a single stored value is moved by $10^{-6}$ in
+either direction, and a table in which a stored action is a self-loop or
+not an action at all.
+
+\subsection{From the certified table to the optimal strategy}
+\label{sec:extract}
+
+\begin{corollary}[optimal value and optimal strategy]\label{cor:opt}
+Suppose the table satisfies the conditions of
+Proposition~\ref{prop:cert}, as the check confirms for Chansey.  Then
+(a)~$s_0 \in S$ and $V^* = \hat V(s_0)$; and
+(b)~the strategy that plays $\hat a(s)$ in every state $s$ it reaches is
+optimal from every state of $S$, in particular from $s_0$.
+\end{corollary}
+
+\begin{proof}
+(a) The outer loop stores every watching context with at most 30 balls,
+$s_0$ among them, and Proposition~\ref{prop:cert} gives $\hat V = V$ on
+$S$.  (b) By the first half of the proof of Proposition~\ref{prop:cert},
+the stored actions define a strategy that never leaves $S$ and whose
+value is $\hat V$.  Since $\hat V = V$, it is optimal.  It is observable,
+because $\hat a$ depends only on $(n, F, \omega, \beta)$, which the
+player can compute from what they have seen.
+\end{proof}
+
+So $V^*$ is the value stored at $s_0$, which the search computed in exact
+arithmetic: it is the rational number of Theorem~\ref{thm:main}.  It
+remains to write the strategy of Corollary~\ref{cor:opt}(b) as a lookup
+table.
+
+\paragraph{Reading off the strings.}  Fix a watching context $(n, F)$ and
+follow $\hat a$ from it until the mon is watching again, recording each
+action:
+\begin{itemize}
+\item a bait (rock) moves to the belief state after the throw, and the
+  turn ends with \emph{eating} (\emph{angry});
+\item a ball at a belief state with belief $\beta$ ends the stretch with
+  probability $\beta(1)$, when the message is \emph{watching} and a new
+  checkpoint begins; otherwise the counter moves down, and the string
+  follows the renormalized belief;
+\item a ball at a watching context leads straight to the checkpoint
+  $(n{-}1, F)$, so the string continues with $\sigma_{n-1,F}$; playing it
+  out or restarting there gives the same play.
+\end{itemize}
+The string ends with a ball thrown when $\beta(1) = 1$, after which the
+next turn is certainly a checkpoint, or when no balls remain.  By Theorem~\ref{thm:normalform}(a),
+until the mon is watching again the messages are fixed by the actions, so
+the string records exactly what the strategy of
+Corollary~\ref{cor:opt}(b) plays from $(n, F)$ up to the next checkpoint.
+The family $\{\sigma_{n,F}\}$ is that strategy in the normal form of
+Theorem~\ref{thm:normalform}(d), and Appendix~\ref{app:table} lists it.
+
+\paragraph{Which columns are needed.}  To find the checkpoints that
+optimal play meets, we follow $\hat a$ forward from $s_0$ along every
+branch of positive probability and record each watching context reached.
+Only $F \in \chanseyCheckpointFactors$ occur.  The enumeration is the
+proof, but the reason is visible in the table.  Every string in the
+columns $F = 2$ and $F = 3$ throws at most one rock, immediately before
+the encounter's last ball, so no bait follows a rock and anger never
+wears off with balls left.  From a checkpoint with $F \in \{2, 3\}$, the
+next checkpoint therefore follows either a ball thrown at a watching mon,
+which leaves $F$ unchanged, or the end of eating, at $F = 3$ (a bait from
+$F = 2$ or $3$ gives $3$).  By induction from $s_0$, every checkpoint has
+$F \in \{2, 3\}$.
 
 \subsection{Main result}
+\label{sec:mainresult}
 
 \begin{theorem}[optimal Chansey capture]\label{thm:main}
 For a fresh Chansey encounter with 30 Safari Balls, the maximal capture
@@ -690,6 +834,17 @@ Appendix~\ref{app:table}, whose opening string is
 Optimal play from a fresh encounter reaches checkpoints only with
 $F \in \chanseyCheckpointFactors$, so two table columns suffice.
 \end{theorem}
+
+\begin{proof}
+By Corollary~\ref{cor:opt}(a), $V^* = \hat V(s_0)$, an exact rational
+computed by the search of \S\ref{sec:search} and certified by the check
+of \S\ref{sec:cert}.  By Corollary~\ref{cor:opt}(b) and
+\S\ref{sec:extract}, the table of Appendix~\ref{app:table} is an optimal
+strategy written in the normal form of Theorem~\ref{thm:normalform}(d),
+so it attains $V^*$; its opening string is $\sigma_{30,2}$.  The
+statement about checkpoint factors is the forward enumeration of
+\S\ref{sec:extract}.
+\end{proof}
 
 The optimal strings have a transparent structure: two opening baits
 (raising $F$ to 3 and buying up to 5 eating turns while the pile is cheap
@@ -756,6 +911,79 @@ instead of just throwing both balls'' \cite[p.~9]{rexpdf}.  Second, for
 stop baiting (e.g.\ $\sigma_{3,3} = \code{LLRL}$): with few balls left, the
 $\numFleeWatch\%$ watching roll spent on a bait turn is no longer worth the
 flee protection it buys.
+
+\subsection{Checking the result, and what it costs}
+\label{sec:checking}
+
+Theorem~\ref{thm:main} has two halves, which are checked separately.
+
+\paragraph{No strategy does better: the certificate.}  The upper bound
+$V^* \le \hat V(s_0)$ needs the whole certificate: it holds because no
+alternative action wins at any state of $S$.  To check it, run
+\code{run\_results.py}.  It regenerates the table with the search (the
+artifact does not store the table), runs the check of \S\ref{sec:cert},
+and stops with an error unless the check finds zero violations.  The
+check reads only the finished table, so whatever the search did, a table
+that passes is correct (Proposition~\ref{prop:cert}).
+
+\paragraph{The table attains $V^*$: exact evaluation.}  The lower bound
+$V^* \ge \hat V(s_0)$ needs only one strategy.  The strategy a player
+uses is the two-column table of Appendix~\ref{app:table}, so we check
+that table directly.  The exact evaluator \code{pattern\_eval.py} plays
+the strings with restart-on-watching semantics, as a player would, and
+computes the capture probability exactly.  It sees only the strings, not
+$\hat V$ or $\hat a$.  It shares the game primitives and belief updates
+with the solver; the Monte Carlo simulation of \S\ref{sec:benchmarks}
+shares nothing.  From $s_0$ the evaluator returns exactly $\hat V(s_0)$,
+as an equality of rationals.  It raises an error if play reaches a
+checkpoint that has no column in the table, so the same evaluation
+confirms that two columns suffice.  The test suite repeats this
+evaluation on the committed files \code{results/optimal\_policy.json} and
+\code{results/optimum\_30\_exact\_rational.txt}, so it runs without the
+search.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+step & what it establishes & states & time (s) \\
+\midrule
+exhaustive search & the table $\hat V$, $\hat a$ &
+  \numPomdpStates{} $+$ \watchingContexts{} & \pomdpSolveSeconds{} \\
+certificate check & $\hat V = V$ on $S$ &
+  \numPomdpStates{} $+$ \watchingContexts{} & \pomdpVerifySeconds{} \\
+exact table evaluation & the table attains $\hat V(s_0)$ &
+  \tableEvalStates{} & \tableEvalSeconds{} \\
+\bottomrule
+\end{tabular}
+\caption{Cost of finding and checking the Chansey optimum, on one core
+in exact rational arithmetic.  States are belief states plus watching
+contexts for the first two rows, and the states of the policy evaluation
+for the last.}
+\label{tab:cost}
+\end{table}
+
+\paragraph{Cost.}  Table~\ref{tab:cost} compares the three steps.
+Checking optimality costs nearly as much as finding it: the check takes
+\verifyPercent\% of the search time.  Two features of this search explain
+why.  First, it is memoized, so it expands each stored state once; the
+check must also visit every stored state, so both are linear in $|S|$.
+Second, at each state both do the same work, a belief update and three
+one-step action values, in exact arithmetic on rationals whose numerators
+grow to hundreds of digits (\optNumDigits{} at $s_0$), and that arithmetic
+dominates both.  The check's advantage is not speed but simplicity.  It
+is a local, one-step test whose correctness does not depend on the cycle
+cuts and memoization that make the search hard to trust, and because the
+states are checked independently it could be split across cores.
+
+Attainment, by contrast, is cheap.  Evaluating a fixed strategy touches
+only the states that strategy reaches, \tableEvalStates{} of them, while
+proving that nothing does better means bounding every alternative at
+every state where it might win.  The certificate is larger than that
+requires: condition~(ii) needs an exact value only where the bound $U$ is
+too weak to rule an alternative out.  We have not tried to shrink $S$ to
+such a set, which would make the check correspondingly cheaper.
 
 \section{Benchmarks and confirmation}
 \label{sec:benchmarks}
@@ -837,7 +1065,7 @@ $\mcSE$~pp), $z = \mcZ$ against the exact $\numPomdpThirty\%$.  Like the
 agreement with Rex's calculator and with our exact policy evaluator, this
 confirms the \emph{value} of the optimal strategy (a lower bound on
 $V^*$).  Optimality, the matching upper bound, rests on the certificate of
-Proposition~\ref{prop:cert}.  No result depends on the simulation.
+Proposition~\ref{prop:cert} (\S\ref{sec:checking}).  No result depends on the simulation.
 
 \section{Practical catch guide}
 \label{sec:guide}
@@ -881,9 +1109,10 @@ Rex's V6 calculator \cite{rexrepo} pinned as a git submodule) and
 machine-readable results are available in the accompanying repository
 \cite{artifact}.  The Chansey POMDP solve takes about
 \pomdpSolveMinutes{} minutes in pure Python, plus about
-\pomdpVerifyMinutes{} minutes for the certificate; the steps that
-regenerate every number in this paper are listed in
-Appendix~\ref{app:repro}.
+\pomdpVerifyMinutes{} minutes for the certificate; evaluating the
+optimal table exactly takes \tableEvalSeconds{} seconds
+(\S\ref{sec:checking}).  The steps that regenerate every number in this
+paper are listed in Appendix~\ref{app:repro}.
 
 \paragraph{Acknowledgments.}  Professor Rex (Rex\_PHD) for the research
 program this paper completes \cite{rexpdf,rexrepo}, and the pret project
@@ -960,7 +1189,8 @@ from the \code{code/} directory:
 \begin{enumerate}
 \item \code{python3 run\_results.py} (about \pipelineMinutes{} minutes)---solves
   the full-observation MDP and the Chansey POMDP exactly, runs the
-  Bellman certificate, benchmarks against Rex's V6 calculator, and
+  Bellman certificate, evaluates the optimal table exactly, benchmarks
+  against Rex's V6 calculator, and
   writes \code{results/results.json}, \code{results/numbers.tex} and the
   exact rational of Theorem~\ref{thm:main}.
 \item \code{python3 mc\_confirm.py} (optional, about 7 minutes for the
@@ -972,7 +1202,9 @@ from the \code{code/} directory:
 \item \code{python3 -m pytest tests/}---unit tests: primitives against
   the PDF's published values and Rex's code; solvers against his lookup
   tables; the exact evaluator against his calculator; Monte Carlo against
-  the exact values.
+  the exact values; and the committed optimal table, evaluated exactly,
+  against the committed exact optimum (the check of attainment in
+  \S\ref{sec:checking}, which needs no search).
 \end{enumerate}
 
 \end{document}

@@ -98,6 +98,19 @@ def bench_macros(res: dict, split_n: int) -> None:
               "\\{" + ", ".join(map(str, p["checkpoint_factors"])) + "\\}")
         macro(fh, "pomdpSolveMinutes", round(p["solve_seconds"] / 60))
         macro(fh, "pomdpVerifyMinutes", round(p["verify_seconds"] / 60))
+        # search accounting and the cost of checking (Section 6)
+        macro(fh, "watchingContexts", f"{p['watching_contexts']:,}")
+        macro(fh, "actionsTotal", f"{p['actions_total']:,}")
+        macro(fh, "actionsExact", f"{p['actions_exact']:,}")
+        macro(fh, "actionsPruned", f"{p['actions_pruned']:,}")
+        macro(fh, "actionsCut", f"{p['actions_cycles_cut'] + p['actions_self_loops']:,}")
+        macro(fh, "pomdpSolveSeconds", f"{round(p['solve_seconds']):,}")
+        macro(fh, "pomdpVerifySeconds", f"{round(p['verify_seconds']):,}")
+        macro(fh, "verifyPercent",
+              round(100 * p["verify_seconds"] / p["solve_seconds"]))
+        assert p["table_eval_equal"]
+        macro(fh, "tableEvalStates", f"{p['table_eval_states']:,}")
+        macro(fh, "tableEvalSeconds", f"{p['table_eval_seconds']:.2f}")
         macro(fh, "pipelineMinutes", round(res["total_seconds"] / 60))
         # relative improvement of the optimum over balls only
         rel = float(p["optimum_30_float"]) / float(

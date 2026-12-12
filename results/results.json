@@ -136,8 +136,8 @@
   "optimum_30_float": 0.19077934993835388,
   "bellman_violations": 0,
   "belief_states": 2529615,
-  "solve_seconds": 581.4,
-  "verify_seconds": 470.7,
+  "solve_seconds": 381.8,
+  "verify_seconds": 320.5,
   "checkpoint_factors": [
    2,
    3
@@ -296,6 +296,15 @@
    "29": "TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLRL",
    "30": "TTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLTLLTLLLLRL"
   },
+  "watching_contexts": 300,
+  "actions_total": 7589745,
+  "actions_exact": 4318498,
+  "actions_pruned": 3271245,
+  "actions_cycles_cut": 1,
+  "actions_self_loops": 1,
+  "table_eval_equal": true,
+  "table_eval_states": 716,
+  "table_eval_seconds": 0.039,
   "compact_rule_holds_F2": [
    4,
    5,
@@ -725,5 +734,5 @@
    }
   }
  },
- "total_seconds": 1080.9
+ "total_seconds": 722.3
 }

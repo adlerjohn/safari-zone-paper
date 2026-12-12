@@ -1,5 +1,6 @@
 """Solver tests on small ball counts (fast) against Professor Rex's lookup
 tables and the Monte Carlo simulator."""
+import json
 import os
 import random
 import sys
@@ -63,6 +64,36 @@ def test_pattern_evaluator_reproduces_optimal_value():
     ev = PatternEvaluator(CHANSEY_CATCH_RATE, CHANSEY_FLEE_RATE, "corrected")
     got = ev.eval_string(table[(N, 2)], N, F=2, table=table)
     assert got == s.vwatch[(N, 2)]
+
+
+def test_search_accounts_for_every_action():
+    """Every action at every stored state is evaluated exactly, eliminated
+    by the upper bound, or eliminated as a cycle or self-loop."""
+    s = _solver()
+    st = s.stats
+    n_watch = sum(1 for (b, _) in s.vwatch if b > 0)
+    assert st["nodes"] == len(s.memo)
+    assert (st["exact"] + st["pruned"] + st["cycles_cut"] + st["self_loops"]
+            == 3 * (len(s.memo) + n_watch))
+
+
+def test_published_table_attains_committed_optimum():
+    """The two-column table of the paper's appendix, evaluated exactly with
+    restart-on-watching semantics, gives exactly the committed 30-ball
+    optimum.  A checkpoint outside the two columns would raise KeyError."""
+    root = os.path.join(os.path.dirname(__file__), "..", "..", "results")
+    with open(os.path.join(root, "optimal_policy.json")) as fh:
+        raw = json.load(fh)
+    table = {}
+    for key, string in raw.items():
+        b, F = map(int, key.split(","))
+        if F in (2, 3):
+            table[(b, F)] = string
+    with open(os.path.join(root, "optimum_30_exact_rational.txt")) as fh:
+        num, _, den = fh.read().split()
+    ev = PatternEvaluator(CHANSEY_CATCH_RATE, CHANSEY_FLEE_RATE, "corrected")
+    got = ev.eval_string(table[(30, 2)], 30, F=2, table=table)
+    assert got == Fraction(int(num), int(den))
 
 
 def test_monte_carlo_agrees_with_exact_value():

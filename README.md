@@ -50,7 +50,8 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
 - `code/run_results.py` — Chansey pipeline producing `results/`
 - `code/gen_tables.py` — LaTeX tables and macros in `paper/generated/`
 - `code/tests/` — unit tests against the PDF's published values, Rex's
-  code, and Monte Carlo
+  code, and Monte Carlo; one evaluates the committed optimal table exactly
+  and checks that it attains the committed optimum, with no search
 - `docs/decomp_citations.md` — every mechanic with its exact
   pret/pokefirered source location (pinned to commit `ce6406d`)
 - `results/` — machine-readable outputs (exact values, optimal policy,
@@ -67,7 +68,7 @@ git submodule update --init
 
 ```bash
 cd code
-python3 run_results.py         # ~18 min: Chansey solve + certificate + benchmarks
+python3 run_results.py         # ~12 min: Chansey solve + certificate + benchmarks
 python3 mc_confirm.py          # optional, ~7 min: 10^8-encounter Monte Carlo
 python3 lcg_check.py           # optional, ~8 min, needs numpy
 python3 gen_tables.py          # LaTeX tables and macros from results/

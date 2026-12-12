@@ -49,6 +49,16 @@
   \newcommand{\lcgMaxAbs}{--}}
 
 \newcommand{\Rand}{\mathrm{Rand}_{16}}
+
+% figures from building the Lean proof (lean/README.md)
+\newcommand{\leanCertStates}{2,529,915}
+\newcommand{\leanRowsStates}{678}
+\newcommand{\leanSolveMinutes}{11}
+\newcommand{\leanCheckMinutes}{10}
+\newcommand{\leanRowsTime}{seconds}
+\newcommand{\leanBuildMinutes}{21}
+\newcommand{\leanMemoryGB}{6}
+\newcommand{\mathlibBuildMinutes}{40}
 \emergencystretch=1.5em
 
 \title{Provably Optimal Capture of Chansey in the Pok\'emon
@@ -75,8 +85,9 @@ decompilation into exact rational form, we model an encounter as a
 partially observable Markov decision process, since the bait counter is
 hidden from the player, and solve it exactly over \numPomdpStates{} belief
 states.  With 30 balls the optimal capture probability is
-$\optExactDecimal\ldots$ ($\approx\numPomdpThirtyShort\%$), certifying that
-Professor Rex's Chansey tables are exactly optimal.  Full information
+$\optExactDecimal\ldots$ ($\approx\numPomdpThirtyShort\%$), and Professor
+Rex's Chansey tables are exactly optimal; we prove both in Lean, over a
+transcription of the decompiled routines.  Full information
 would raise this only to $\numFullObsThirty\%$, the cost of the hidden
 counter.  An audit of Rex's work confirms his central findings and
 identifies four errors, none of which affects his Chansey tables.
@@ -128,13 +139,17 @@ Chansey.
 \item \textbf{Closed forms} (\S\ref{sec:primitives}).  Exact rational
   formulas for all per-turn probabilities and for benchmark policies
   (balls-only, single-bait) as finite geometric sums.
-\item \textbf{Exact optimality} (\S\ref{sec:pomdp}--\ref{sec:results}).
-  We prove a normal form for optimal observable strategies, solve the
-  POMDP exactly over the full 30-ball horizon by an exhaustive
-  branch-and-bound search, and certify the solution with an exact Bellman
-  check whose soundness we prove.  Rex's Chansey tables are certified
-  optimal, row by row, and evaluating the optimal table exactly
-  reproduces the optimum.
+\item \textbf{Exact optimality, machine-checked}
+  (\S\ref{sec:pomdp}--\ref{sec:results}).  We prove that some optimal
+  observable strategy is a lookup table, solve the POMDP exactly over the
+  full 30-ball horizon by a branch-and-bound search, and certify the
+  solution with an exact Bellman check whose soundness we prove.  We also
+  prove the result in Lean~4: over a transcription of the decompiled
+  routines, no
+  observable strategy beats the optimal lookup table from any checkpoint
+  the table covers, and from a fresh encounter with 30 balls the table
+  captures with probability exactly $V^*$.  Rex's Chansey tables are
+  thereby proved optimal, row by row.
 \item \textbf{Benchmarks} (\S\ref{sec:benchmarks}).  Agreement of our exact
   evaluator with Rex's calculator where his model is exact, quantified
   model error where it is not, and an independently written Monte Carlo
@@ -156,9 +171,10 @@ planning in partially observable domains.  Upper bounds by information
 relaxation were introduced for optimal stopping by Rogers \cite{rogers} and
 Haugh and Kogan \cite{haughkogan} and developed in general by Brown, Smith
 and Sun \cite{brownsmithsun}; we use only the simplest (perfect
-information, zero penalty) relaxation.  Our certificate is a direct exact
-Bellman check in the spirit of verified dynamic programming
-\cite{puterman}.
+information, zero penalty) relaxation.  Our proof checks a certificate
+of the Bellman inequality, in the spirit of verified dynamic programming
+\cite{puterman}, with a checker whose soundness is itself proved in
+Lean~4 \cite{lean4} with Mathlib \cite{mathlib}.
 
 \section{Exact mechanics from the decompilation}
 \label{sec:mechanics}
@@ -170,6 +186,16 @@ rendering of the shipped ARM binary.  All line numbers refer to commit
 \code{ce6406d} \cite{pokefirered}.  This section states each mechanic with
 its source location.  Throughout, $\lfloor\cdot\rfloor$ division is the C
 integer division of the original code.
+
+These mechanics are also the model of the Lean proof
+(\S\ref{sec:lean}).  The artifact's file
+\nolinkurl{lean/SafariCompute/Spec.lean} transcribes each routine cited
+below into a Lean function with the same source citation (for example
+\code{fleeCheck}, \code{throwBait}, \code{throwRock},
+\code{watchesCarefully} and \code{ballOdds}), including the truncation of
+every store into an 8-bit field.  It composes them, in the turn order of
+\S\ref{sec:turns}, into one function \code{specTurn} that maps a state, an
+action and the turn's random draws to the turn's outcome.
 
 \subsection{Random numbers}
 
@@ -201,6 +227,7 @@ $F$ is the (mutable) \emph{catch factor}, $E$ the (immutable)
 \emph{escape factor}.  For Chansey $F_0 = 2$ and $E = 9$.
 
 \subsection{Turn structure}
+\label{sec:turns}
 
 Each turn proceeds in three phases, an ordering that is decisive for
 correct modeling and that we verified in the decompilation:
@@ -313,7 +340,9 @@ $F$ (absolute differences at most \lcgMaxAbs).  The idealization therefore
 affects capture probabilities only around the seventh significant digit.
 All values below called ``exact'' are exact for the idealized model; the
 many further digits of Theorem~\ref{thm:main} are a property of that
-model, not of the cartridge.
+model, not of the cartridge.  The Lean statement (\S\ref{sec:lean})
+makes the same idealization: there, a turn's outcome is averaged exactly
+over all $65536^5$ values of its draws.
 \end{remark}
 
 \section{Audit of Professor Rex's code analysis}
@@ -447,6 +476,12 @@ Both propositions follow from the turn structure of
 regardless of the pending flee roll, and reaching turn $k{+}1$ requires
 surviving both the non-capture and the flee roll.
 
+The Lean proof (\S\ref{sec:lean}) computes its one-step probabilities
+from the same closed forms---\eqref{eq:mod100}, \eqref{eq:mod5} and the
+shake probabilities $b^j(65536-b)/65536^{j+1}$ and $c(F)$---and proves, by
+counting over the draws, that they equal the averages over draws that its
+statement is defined by.
+
 \section{The decision problem}
 \label{sec:pomdp}
 
@@ -469,18 +504,27 @@ E1 is announced by the transition angry $\to$ watching).  The payoff is 1
 on capture, 0 otherwise.
 \end{definition}
 
+An \emph{observable strategy} chooses each action as a function of
+everything observed so far.  A player may also randomize, with coins of
+their own; \S\ref{sec:lean} shows that this does not help.  The Lean statement (\S\ref{sec:lean}) uses
+exactly these notions: an observation is the triple of the action, the
+number of shakes of a failed ball, and the end-of-turn message, and a
+strategy is any function from the list of observations so far to the next
+action.
+
 The only quantity the player cannot observe is the counter value $v$---how
 many eating/angry turns remain.  Its belief is the decision-relevant
 state \cite{smallwood}, and it is genuinely load-bearing: the
 full-information optimum (Proposition~\ref{prop:ub}) re-baits exactly when
 $v=1$, which an actual player cannot implement.
 
-\subsection{A normal form for optimal observable strategies}
+\subsection{Checkpoints and lookup tables}
+\label{sec:checkpoints}
 
 Call a turn that begins with the mon watching (no active counter) a
 \emph{checkpoint}; the first turn is one.
 
-\begin{theorem}[watching-context normal form]\label{thm:normalform}
+\begin{lemma}[checkpoints]\label{lem:checkpoints}
 The following hold.
 \begin{enumerate}
 \item[(a)] Between two checkpoints, the sequence of messages the player
@@ -488,13 +532,8 @@ The following hold.
 \item[(b)] At a checkpoint the hidden state is $(n, F, \varnothing, 0)$
   with $n$ and $F$ known to the player.
 \item[(c)] Consecutive checkpoints strictly decrease in ball count.
-\item[(d)] Consequently there is an optimal strategy of the following
-  form: a family of action strings $\{\sigma_{n,F}\}$; upon reaching a
-  checkpoint with $n$ balls and factor $F$, play $\sigma_{n,F}$ letter by
-  letter until the next checkpoint, then switch to the string of the new
-  checkpoint.
 \end{enumerate}
-\end{theorem}
+\end{lemma}
 
 \begin{proof}
 (a) A bait (rock) throw leaves its counter at least 2 before the
@@ -520,25 +559,41 @@ of E1, coincides with an observed angry $\to$ watching transition.
 
 (c) By (a), a bait or rock turn never ends with \emph{watching}, so the
 turn preceding any checkpoint other than the first is a ball turn.
+\end{proof}
 
-(d) First, an optimal strategy exists.  Within a ball level only baits
-and rocks are thrown; five throws of one kind in a row fix its counter at
-5 whatever it held, and a throw of the other kind restarts the count from
+By Lemma~\ref{lem:checkpoints}, a \emph{lookup table}---a family of action
+strings $\{\sigma_{n,F}\}$---defines an observable strategy: upon reaching
+a checkpoint with $n$ balls and factor $F$, play $\sigma_{n,F}$ letter by
+letter until the next checkpoint, then switch to the string of the new
+checkpoint.  By (b) the player knows which string to use, and by (a)
+nothing seen before the next checkpoint depends on the hidden counter.
+This is the format of Professor Rex's guide.
+
+\begin{theorem}[lookup-table normal form]\label{thm:normalform}
+Some optimal observable strategy is a lookup table.
+\end{theorem}
+
+\begin{proof}
+First, an optimal strategy exists.  Within a ball level only baits and
+rocks are thrown; five throws of one kind in a row fix its counter at 5
+whatever it held, and a throw of the other kind restarts the count from
 0, so, level by level and with finitely many catch factors, only finitely
 many belief states are reachable from a checkpoint.  Every turn risks a
 flee with probability at least $6560/65536$ by \eqref{eq:mod100}, since
-Chansey's flee level is never below 2.  Bait and rock turns stay in the level
-and a ball turn leaves it, so each level is a finite MDP whose Bellman
-operator is a contraction, and it has an optimal stationary policy
-\cite{puterman}.  By (b) the conditional distribution of the future given
-the history at a checkpoint depends only on $(n,F)$, so the optimal continuation value
-is a function $V(n,F)$ and an optimal continuation can be chosen as a
-function of $(n,F)$ alone (the usual Markov argument).  By (a), an
-optimal continuation from a checkpoint up to the next checkpoint depends
-only on the elapsed time, i.e.\ it is a string.  By (c) the recursion over
-checkpoints is well founded, so these choices assemble into one optimal
-strategy.  (A general, history-dependent strategy need not have this form;
-the claim is that restricting to it loses nothing.)
+Chansey's flee level is never below 2.  Bait and rock turns stay in the
+level and a ball turn leaves it, so each level is a finite MDP whose
+Bellman operator is a contraction, and it has an optimal stationary
+policy \cite{puterman}.  By Lemma~\ref{lem:checkpoints}(b) the
+conditional distribution of the future given the history at a checkpoint
+depends only on $(n,F)$, so the optimal continuation value is a function
+$V(n,F)$ and an optimal continuation can be chosen as a function of
+$(n,F)$ alone (the usual Markov argument).  By
+Lemma~\ref{lem:checkpoints}(a), an optimal continuation from a checkpoint
+up to the next checkpoint depends only on the elapsed time, i.e.\ it is a
+string.  By Lemma~\ref{lem:checkpoints}(c) the recursion over checkpoints
+is well founded, so these choices assemble into one optimal strategy.  (A
+general, history-dependent strategy need not have this form; the claim is
+that restricting to it loses nothing.)
 \end{proof}
 
 Theorem~\ref{thm:normalform} shows that the lookup-table format of
@@ -546,9 +601,13 @@ Professor Rex's guide is not merely a convenient heuristic class: it is
 sufficient for optimality, provided the table covers every checkpoint
 factor $F$ that optimal play can reach.  Other strategies can reach
 checkpoints with $F \in \{4,5,6,8,10\}$ (for example after a bait thrown
-on top of two rocks); whether two columns $F \in \{2,3\}$ suffice is a
-property of the optimum, which we verify computationally in
-\S\ref{sec:extract}.
+on top of two rocks); whether two columns $F \in \{2, 3\}$ suffice is a
+property of the optimum, which \S\ref{sec:extract} establishes.  The
+theorem is not formalized in Lean.  For Chansey, the Lean proof of
+\S\ref{sec:lean} gives a machine-checked instance that does not depend on
+it: Theorem~\ref{thm:main} exhibits a two-column table and proves it
+optimal, against all observable strategies, from every checkpoint the
+table covers, however that checkpoint was reached.
 
 \subsection{Exact value recursion and upper bound}
 
@@ -617,7 +676,7 @@ dominated.
 Suppose the strategy is at belief state $s$ at turn $t_1$ and, along some
 branch, at the same belief state $s$ again at turn $t_2 > t_1$, with only
 bait/rock turns in between.  Those turns yield no capture probability and
-reveal nothing (by Theorem~\ref{thm:normalform}(a) the messages are
+reveal nothing (by Lemma~\ref{lem:checkpoints}(a) the messages are
 determined by the actions), so the segment is played deterministically
 and its total survival probability is a product $\lambda$ of factors
 $1 - f_\omega \le 1 - 6560/65536$, hence $\lambda < 1$.  Let $W$ be the
@@ -629,25 +688,30 @@ then $W > \lambda W$; if $W = 0$, throwing a ball obtains $c(F) > 0$.
 Either way the original strategy is strictly improved.
 \end{proof}
 
+The search of \S\ref{sec:search} uses Lemma~\ref{lem:cycle} to cut
+cycles.  The Lean proof does not need it: its upper bound covers
+strategies that cycle, even forever, directly (\S\ref{sec:lean}).
+
 \section{Exact solution of the POMDP}
 \label{sec:results}
 
 The target is $V^* = V(s_0)$: the optimal value, over all observable
 strategies, of the fresh encounter $s_0$ with 30 balls, catch factor
 $F_0$ ($= 2$ for Chansey), no active counter, and Chansey watching.  The
-fresh encounter is a checkpoint (Theorem~\ref{thm:normalform}).  We call
+fresh encounter is a checkpoint (Lemma~\ref{lem:checkpoints}).  We call
 the checkpoint with $n$ balls and factor $F$ the \emph{watching context}
 $(n, F)$; its hidden state is $(n, F, \varnothing, 0)$.  Every other state
 of \eqref{eq:bellman} is a \emph{belief state} $(n, F, \omega, \beta)$ with
-$\omega \in \{\text{eating}, \text{angry}\}$.  An exact, exhaustive search
-fills a table of values and actions (\S\ref{sec:search}).  A certificate,
-checked separately, proves the table correct (\S\ref{sec:cert}).  $V^*$
-and the optimal strings are then read off the table
-(\S\ref{sec:extract}--\ref{sec:mainresult}).  Section~\ref{sec:checking}
-explains how to check each step and compares the cost of checking with
-the cost of the search.
+$\omega \in \{\text{eating}, \text{angry}\}$.  An exact search fills a
+table of values and actions (\S\ref{sec:search}).  A certificate check,
+which does not trust the search, proves the table correct
+(\S\ref{sec:cert}), and the optimal lookup table is read off it
+(\S\ref{sec:extract}).  A proof in Lean checks the outcome again,
+independently of the Python code (\S\ref{sec:lean}).  Section~\ref{sec:mainresult} states the result, and
+Section~\ref{sec:checking} explains how to check it and compares the cost
+of checking with the cost of the search.
 
-\subsection{Exact exhaustive search}
+\subsection{Exact search}
 \label{sec:search}
 
 The search assigns to each state $s$ it visits a value $\hat V(s)$ and an
@@ -674,24 +738,20 @@ a rock stays at level $n$, so within a level the search can run into
 cycles.  Each evaluated state is stored with its value and action, so
 each belief state is expanded once.
 
-\paragraph{Exhaustiveness.}  At every state it visits, the search accounts
-for all three actions.  Each is either
+\paragraph{Pruning.}  At every state it visits, the search accounts for
+all three actions.  Each is either
 (1)~\emph{evaluated exactly}, by recursion;
 (2)~\emph{eliminated by the bound}: its value, computed with the upper
 bound $U$ of Proposition~\ref{prop:ub} in place of the unknown successor
 value, is at most the best exact action value already found at this
-state, so it cannot be strictly better; or
-(3)~\emph{eliminated by domination}: its successor is the state itself or
-is already on the search stack, so it closes a within-level cycle, which
+state; or
+(3)~\emph{cut}: its successor is the state itself or is already on the
+search stack, so it closes a within-level cycle, which
 Lemma~\ref{lem:cycle} shows is strictly dominated.
-No action is discarded without a proof that some strategy the search
-does explore is at least as good, so the search implicitly enumerates all
-observable strategies.  By Theorem~\ref{thm:normalform}(d) these may be taken to be
-lookup tables, and the enumeration includes tables with a column for
-every reachable catch factor, not only $F \in \{2, 3\}$.  The search
-terminates: each level has finitely many reachable belief states
-(Theorem~\ref{thm:normalform}(d)), and the stack check forbids revisiting
-one along a branch.
+The search terminates.  Within a ball level only baits and rocks are
+thrown, and five throws of one kind in a row fix its counter at 5 whatever
+it held, so each level has finitely many reachable belief states, and the
+stack check forbids revisiting one along a branch.
 
 \paragraph{Exactness.}  Every probability, belief and value is held as an
 exact rational (Python's \code{fractions.Fraction}).  Comparisons are
@@ -700,10 +760,10 @@ exact, and no floating-point number or tolerance enters.
 \paragraph{Scale.}  For Chansey the search stores \numPomdpStates{} belief states.  Of the
 \actionsTotal{} actions at stored states and watching contexts,
 \actionsExact{} were evaluated exactly, \actionsPruned{} were eliminated
-by the bound, and \actionsCut{} by domination.  The search takes about
+by the bound, and \actionsCut{} cut.  The search takes about
 \pomdpSolveMinutes{} minutes on one core.
 
-\paragraph{Why the search alone is not a proof.}  Memoization and cycle
+\paragraph{Why the search is not the proof.}  Memoization and cycle
 cuts interact.  A value computed while some ancestor $u$ is on the stack
 omits the actions that lead back to $u$.  The omission is justified on
 that branch, but the stored value is reused on other branches, where $u$
@@ -747,19 +807,33 @@ comparison of rationals.  It does not recurse, keeps no stack, prunes
 nothing and cuts no cycles, and it checks each state on its own, in any
 order.  It relies only on the one-step transition law and on the bound
 $U$, which is verified by an exact Bellman check of the full-observation
-MDP (\S\ref{sec:pomdp}).  For Chansey the check finds zero violations:
-every chosen action has an exactly known successor, and every alternative
-is dominated.  The test suite confirms that the check is not vacuous: it
-rejects a table in which a single stored value is moved by $10^{-6}$ in
-either direction, and a table in which a stored action is a self-loop or
-not an action at all.
+MDP (\S\ref{sec:pomdp}).  The Python pipeline (\code{run\_results.py})
+regenerates the table with the search and runs this check, and it stops
+with an error unless the check finds zero violations.  For Chansey it
+finds none: every chosen action has an exactly known successor, and every
+alternative is dominated.  The test suite confirms that the check is not
+vacuous: it rejects a table in which a single stored value is moved by
+$10^{-6}$ in either direction, and a table in which a stored action is a
+self-loop or not an action at all.
 
-\subsection{From the certified table to the optimal strategy}
+\paragraph{The certificate in Lean.}  The Lean proof of \S\ref{sec:lean}
+proves the half $\hat V \ge V$ in a slightly stronger form, on a table
+that its own port of the search computes.  Its checker tests the
+inequalities (ii) at every stored state for all three actions, the stored
+one included, so it needs no stored actions.  In place of the contraction
+argument, a lemma proved by induction over turns (\code{J\_le}) shows that
+any nonnegative function satisfying these inequalities bounds the capture
+probability of every observable strategy within every number of turns.
+The half $\hat V \le V$ it proves only for the lookup table, by checking
+that table's exact value directly (\S\ref{sec:lean}, part~4), not for the
+strategy $\hat a$ on all of $S$.
+
+\subsection{From the certified table to the lookup table}
 \label{sec:extract}
 
 \begin{corollary}[optimal value and optimal strategy]\label{cor:opt}
 Suppose the table satisfies the conditions of
-Proposition~\ref{prop:cert}, as the check confirms for Chansey.  Then
+Proposition~\ref{prop:cert}.  Then
 (a)~$s_0 \in S$ and $V^* = \hat V(s_0)$; and
 (b)~the strategy that plays $\hat a(s)$ in every state $s$ it reaches is
 optimal from every state of $S$, in particular from $s_0$.
@@ -775,14 +849,17 @@ because $\hat a$ depends only on $(n, F, \omega, \beta)$, which the
 player can compute from what they have seen.
 \end{proof}
 
-So $V^*$ is the value stored at $s_0$, which the search computed in exact
-arithmetic: it is the rational number of Theorem~\ref{thm:main}.  It
-remains to write the strategy of Corollary~\ref{cor:opt}(b) as a lookup
-table.
+For Chansey the check of \S\ref{sec:cert} confirms the conditions.
+Independently of it, the Lean proof establishes (a) (theorem
+\code{main\_spec}) and, for the lookup table read off below, (b) from
+each of the table's 60 checkpoints (\code{main\_table}); it does not
+cover (b) at the other states of $S$.  So $V^*$ is the value stored at
+$s_0$, which the search computed in exact arithmetic: it is the rational
+number of Theorem~\ref{thm:main}.  It remains to write the strategy of
+Corollary~\ref{cor:opt}(b) as a lookup table.
 
-\paragraph{Reading off the strings.}  Fix a watching context $(n, F)$ and
-follow $\hat a$ from it until the mon is watching again, recording each
-action:
+Fix a watching context $(n, F)$ and follow the search's actions $\hat a$
+from it until the mon is watching again, recording each action:
 \begin{itemize}
 \item a bait (rock) moves to the belief state after the throw, and the
   turn ends with \emph{eating} (\emph{angry});
@@ -795,32 +872,158 @@ action:
   out or restarting there gives the same play.
 \end{itemize}
 The string ends with a ball thrown when $\beta(1) = 1$, after which the
-next turn is certainly a checkpoint, or when no balls remain.  By Theorem~\ref{thm:normalform}(a),
-until the mon is watching again the messages are fixed by the actions, so
-the string records exactly what the strategy of
-Corollary~\ref{cor:opt}(b) plays from $(n, F)$ up to the next checkpoint.
-The family $\{\sigma_{n,F}\}$ is that strategy in the normal form of
-Theorem~\ref{thm:normalform}(d), and Appendix~\ref{app:table} lists it.
+next turn is certainly a checkpoint, or when no balls remain.  By
+Lemma~\ref{lem:checkpoints}(a), until the mon is watching again the
+messages are fixed by the actions, so the string records exactly what
+the strategy of Corollary~\ref{cor:opt}(b) plays from $(n, F)$ up to the
+next checkpoint.  The family $\{\sigma_{n,F}\}$ is that strategy written
+as a lookup table, the form of Theorem~\ref{thm:normalform}.
 
-\paragraph{Which columns are needed.}  To find the checkpoints that
-optimal play meets, we follow $\hat a$ forward from $s_0$ along every
-branch of positive probability and record each watching context reached.
-Only $F \in \chanseyCheckpointFactors$ occur.  The enumeration is the
-proof, but the reason is visible in the table.  Every string in the
-columns $F = 2$ and $F = 3$ throws at most one rock, immediately before
-the encounter's last ball, so no bait follows a rock and anger never
-wears off with balls left.  From a checkpoint with $F \in \{2, 3\}$, the
-next checkpoint therefore follows either a ball thrown at a watching mon,
-which leaves $F$ unchanged, or the end of eating, at $F = 3$ (a bait from
-$F = 2$ or $3$ gives $3$).  By induction from $s_0$, every checkpoint has
-$F \in \{2, 3\}$.
+Following $\hat a$ forward from $s_0$ along every branch of positive
+probability, optimal play meets checkpoints only with
+$F \in \chanseyCheckpointFactors$.  Given the certificate, this
+enumeration proves that two columns suffice, and Theorem~\ref{thm:main}
+proves it again in Lean.  The reason is visible in the table.
+Every string in the columns $F = 2$ and $F = 3$ throws at most one rock,
+immediately before the encounter's last ball, so no bait follows a rock
+and anger never wears off with balls left.  From a checkpoint with
+$F \in \{2, 3\}$, the next checkpoint therefore follows either a ball
+thrown at a watching mon, which leaves $F$ unchanged, or the end of
+eating, at $F = 3$ (a bait from $F = 2$ or $3$ gives $3$).
+Appendix~\ref{app:table} lists these two columns.
+
+\subsection{Machine-checked proof}
+\label{sec:lean}
+
+The artifact's directory \code{lean/} contains a proof of
+Theorem~\ref{thm:main} in Lean~4 \cite{lean4} with Mathlib
+\cite{mathlib}.  It has no unproved steps and adds no axioms.
+
+\paragraph{The statement.}  The game is the function \code{specTurn} of
+\S\ref{sec:mechanics}.  The capture probability of a strategy within $T$
+turns is defined by recursion over turns, with each turn's outcome
+averaged exactly over all $65536^5$ values of its draws, the
+idealization of Remark~\ref{rem:rng}.  A strategy is any function from
+the list of observations so far (Definition~\ref{def:pomdp}) to the next
+action, so the statement covers every observable strategy, not only
+lookup tables.  The lookup-table strategy is defined
+from the 60 strings of Appendix~\ref{app:table}, which the artifact
+generates into the statement, exactly as a player uses them: play the
+string of the current checkpoint, and re-enter the table at every
+\emph{watching} message.  For every value of Chansey's HP stat the proof
+establishes:
+\begin{enumerate}
+\item[(i)] from a fresh encounter with 30 balls, no strategy captures
+  within any number of turns with probability above $V^*$, given as an
+  exact rational, and the table captures within $T$ turns with
+  probability exactly $V^*$ for every $T \ge 100$;
+\item[(ii)] from each of the 60 checkpoints $(n, F)$ with
+  $1 \le n \le 30$ and $F \in \{2, 3\}$, the same holds for some value in
+  place of $V^*$: no strategy does better than the table played from
+  there;
+\item[(iii)] the upper bounds of (i) and (ii) hold for randomized
+  strategies too;
+\item[(iv)] after any history that the game can produce from a fresh
+  encounter, if the next turn is a checkpoint, then the hidden state is
+  $(n, F, \varnothing, 0)$ for the $n$ and $F$ that the player computes
+  from the history; and if $F \in \{2, 3\}$, then no strategy,
+  deterministic or randomized, that may use the history does better than
+  the table continuing from there.
+\end{enumerate}
+Capture probabilities are non-decreasing in $T$, so a bound for every $T$
+bounds the probability of eventual capture.
+
+Parts (iii) and (iv) close two gaps between (i)--(ii) and the claim that
+the table is optimal.  First, a \emph{randomized} strategy chooses, after each
+history, each action with some probability, using a coin of its own that
+is independent of the game's draws.  Such a strategy is a mixture of
+deterministic ones and captures with the corresponding average
+probability, so it cannot beat the best of them; part~(iii) proves this
+without building the mixture, which would need a probability space for
+the coins.  Second, a strategy in (ii) starts at the checkpoint with an
+empty history.  A player who reaches a checkpoint partway through an
+encounter remembers how they got there (``I have already thrown two
+rocks'') and might act on it.  Part~(iv) says that this cannot help:
+along every possible play, the counters are zero whenever the message is
+\emph{watching}, and the ball count and catch factor are those the
+player computes, which is Lemma~\ref{lem:checkpoints}(b) for every
+history.  So the past fixes the hidden state at the checkpoint, and
+since later draws are independent of earlier ones, it says nothing more
+about the future.  For each history, a strategy that uses it is a
+strategy of (ii) started at that checkpoint.  The table itself plays
+from a reached checkpoint exactly as in (ii), since it re-enters at
+every \emph{watching} message.
+
+The definition counts
+behaviour outside the model (a ball thrown with none left, say) as a
+capture, which can only make the upper bound harder to prove.  A further
+theorem shows that no strategy can reach such behaviour, so (i) and (ii)
+hold equally with it counted as a failure.
+
+\paragraph{The proof.}  It has five parts.
+\begin{enumerate}
+\item A general lemma: a nonnegative function $U$ on belief states that
+  satisfies the Bellman inequality---the value of every action, computed
+  with $U$ in place of the successor values, is at most $U$---bounds the
+  capture probability of every observable strategy at every horizon.
+  This is the only fact about POMDPs the proof uses.  It needs none of
+  Lemma~\ref{lem:checkpoints}, Theorem~\ref{thm:normalform} and
+  Lemma~\ref{lem:cycle}, nor the existence of an optimal strategy, and it
+  covers strategies that never stop baiting.
+\item A certificate supplies $U$: values at the belief states of the
+  search, and the full-information values of Proposition~\ref{prop:ub}
+  elsewhere.  An unverified Lean port of the search produces it.  A
+  checker, whose soundness is proved, verifies by exact arithmetic that
+  $U$ satisfies the Bellman inequality at every stored state
+  (\leanCertStates{} of them)---condition~(ii) of
+  Proposition~\ref{prop:cert}, for all three actions---and that the
+  full-information values do so
+  at every hidden state.  The bound at each watching context is the value
+  stored there.
+\item The checker computes one-step probabilities from the closed forms of
+  \S\ref{sec:primitives}; the proof shows that they equal the averages over
+  draws of the statement.
+\item For attainment, a second certificate lists every state the table
+  strategy reaches from the 60 checkpoints (\leanRowsStates{} of them),
+  each with its exact value under the table and a rank that bounds the
+  turns left.  Its checker verifies each state's one-step equation and
+  that ranks decrease along transitions, which gives the table's exact
+  capture probability, and that the value at each checkpoint equals the
+  bound of part~2 there.
+\item Parts (iii) and (iv) reuse these certificates.  For (iii), the
+  lemma of part~1 also holds for randomized strategies: a randomized
+  strategy's value is a weighted average of the values of the four
+  actions, with weights that sum to one, and the Bellman inequality
+  bounds each of these by $U$.  For (iv), an induction over turns proves
+  the invariant above for every reachable state.  Dropping the history
+  then turns a strategy at a reached checkpoint into one that starts there
+  afresh, with the same capture probability, and (ii) and (iii) apply.
+\end{enumerate}
+The two checks run as compiled code (Lean's \code{native\_decide}),
+because Lean's kernel cannot evaluate millions of exact rational
+operations in reasonable time.  This adds the Lean compiler to what the
+proof trusts.
+
+\paragraph{What the proof trusts.}  Besides Lean and its compiler, a
+reader must accept the definitions of the statement---the model, the
+capture probability, the table and the theorems, about 640 lines---and
+the modelling assumptions they encode: uniform draws, independent of
+each other (Remark~\ref{rem:rng}) and of a randomized strategy's coins;
+a floor square root for the BIOS call
+\code{Sqrt}; the turn order of \S\ref{sec:turns}; the start of the
+encounter; and that nothing the player sees depends on the hidden counter
+beyond the message and the throw outcome.  The transcription of
+\S\ref{sec:mechanics} into Lean is part of the statement and is trusted,
+not proved; every function cites its source lines, against which each was
+checked.  The file \code{lean/TRUST.md} lists all of this.
 
 \subsection{Main result}
 \label{sec:mainresult}
 
 \begin{theorem}[optimal Chansey capture]\label{thm:main}
 For a fresh Chansey encounter with 30 Safari Balls, the maximal capture
-probability over all observable strategies is exactly
+probability over all observable strategies, deterministic or randomized,
+is exactly
 \[
 V^{*} \;=\; \optExactDecimal\ldots
 \]
@@ -833,17 +1036,19 @@ Appendix~\ref{app:table}, whose opening string is
 \]
 Optimal play from a fresh encounter reaches checkpoints only with
 $F \in \chanseyCheckpointFactors$, so two table columns suffice.
+More generally, from every checkpoint with $1 \le n \le 30$ balls and
+catch factor $F$ in either column, playing the table is optimal, whether
+the encounter starts there or reaches it after any history.
 \end{theorem}
 
 \begin{proof}
-By Corollary~\ref{cor:opt}(a), $V^* = \hat V(s_0)$, an exact rational
-computed by the search of \S\ref{sec:search} and certified by the check
-of \S\ref{sec:cert}.  By Corollary~\ref{cor:opt}(b) and
-\S\ref{sec:extract}, the table of Appendix~\ref{app:table} is an optimal
-strategy written in the normal form of Theorem~\ref{thm:normalform}(d),
-so it attains $V^*$; its opening string is $\sigma_{30,2}$.  The
-statement about checkpoint factors is the forward enumeration of
-\S\ref{sec:extract}.
+Parts (i)--(iv) of the Lean proof of \S\ref{sec:lean}, the theorems
+\code{main\_spec}, \code{main\_table}, \code{main\_random} and
+\code{main\_history}.  The rational $V^*$ is the value
+the search computed at $s_0$; the Lean statement contains it verbatim.
+For a fresh encounter, the certificate check of \S\ref{sec:cert} with
+Corollary~\ref{cor:opt} and \S\ref{sec:extract} gives a second proof,
+which does not use Lean but trusts the Python checker.
 \end{proof}
 
 The optimal strings have a transparent structure: two opening baits
@@ -888,8 +1093,10 @@ isolating the value of the checkpoint-restart mechanism.}
 Professor Rex's lookup tables for Chansey are exactly optimal: all 30
 rows of his flee-125 table ($\sigma_{n,3}$) and all \tableOneRows{} rows of
 his early Chansey table ($\sigma_{n,2}$, $n \le \tableOneRows$) coincide
-with the certified optimal strings, and his calculated values agree with
-the exact ones to within \tableTwoMaxDiff{} (see \S\ref{sec:benchmarks}).
+with the strings of Appendix~\ref{app:table}, which
+Theorem~\ref{thm:main} proves optimal from their checkpoints, and his
+calculated values agree with the exact ones to within \tableTwoMaxDiff{}
+(see \S\ref{sec:benchmarks}).
 For $n \ge \equalFromN$ the unbaited and baited contexts have identical
 optimal strings and values, so these two tables cover the whole optimal
 policy.  His headline ``$19.08\%$'' is $V^{*} = \numPomdpThirty\%$
@@ -915,30 +1122,27 @@ flee protection it buys.
 \subsection{Checking the result, and what it costs}
 \label{sec:checking}
 
-Theorem~\ref{thm:main} has two halves, which are checked separately.
+To check Theorem~\ref{thm:main}, build the Lean proof (\code{lake build}
+in \code{lean/}) and list the axioms that \code{main\_spec},
+\code{main\_table}, \code{main\_random} and \code{main\_history}
+depend on (\code{\#print axioms}).  Besides Lean's
+three standard axioms, the only ones are those that \code{native\_decide}
+generates for the computations it runs: the certificate checks and a few
+exhaustive counts over the values of a single draw.  The build runs the
+unverified solvers and then the checkers.  The checkers read only the
+finished certificates, so whatever the solvers did, a build that passes
+proves the theorem.
 
-\paragraph{No strategy does better: the certificate.}  The upper bound
-$V^* \le \hat V(s_0)$ needs the whole certificate: it holds because no
-alternative action wins at any state of $S$.  To check it, run
-\code{run\_results.py}.  It regenerates the table with the search (the
-artifact does not store the table), runs the check of \S\ref{sec:cert},
-and stops with an error unless the check finds zero violations.  The
-check reads only the finished table, so whatever the search did, a table
-that passes is correct (Proposition~\ref{prop:cert}).
-
-\paragraph{The table attains $V^*$: exact evaluation.}  The lower bound
-$V^* \ge \hat V(s_0)$ needs only one strategy.  The strategy a player
-uses is the two-column table of Appendix~\ref{app:table}, so we check
-that table directly.  The exact evaluator \code{pattern\_eval.py} plays
-the strings with restart-on-watching semantics, as a player would, and
-computes the capture probability exactly.  It sees only the strings, not
-$\hat V$ or $\hat a$.  It shares the game primitives and belief updates
-with the solver; the Monte Carlo simulation of \S\ref{sec:benchmarks}
-shares nothing.  From $s_0$ the evaluator returns exactly $\hat V(s_0)$,
-as an equality of rationals.  It raises an error if play reaches a
-checkpoint that has no column in the table, so the same evaluation
-confirms that two columns suffice.  The test suite repeats this
-evaluation on the committed files \code{results/optimal\_policy.json} and
+Two further checks do not use Lean, and Theorem~\ref{thm:main} needs
+neither.  The Python pipeline (\code{run\_results.py}) runs the certificate
+check of \S\ref{sec:cert} on the search's table, written independently
+of the Lean checker, in another language.  The exact evaluator \code{pattern\_eval.py} plays
+the strings of Appendix~\ref{app:table} as a player would and returns
+exactly the value the search computed at $s_0$, as an equality of
+rationals; it sees only the strings, and it raises an error if play
+reaches a checkpoint that has no column in the table.  The test suite
+repeats this evaluation on the committed files
+\code{results/optimal\_policy.json} and
 \code{results/optimum\_30\_exact\_rational.txt}, so it runs without the
 search.
 
@@ -947,43 +1151,41 @@ search.
 \small
 \begin{tabular}{llrr}
 \toprule
-step & what it establishes & states & time (s) \\
+step & what it establishes & states & time \\
 \midrule
-exhaustive search & the table $\hat V$, $\hat a$ &
-  \numPomdpStates{} $+$ \watchingContexts{} & \pomdpSolveSeconds{} \\
-certificate check & $\hat V = V$ on $S$ &
-  \numPomdpStates{} $+$ \watchingContexts{} & \pomdpVerifySeconds{} \\
-exact table evaluation & the table attains $\hat V(s_0)$ &
-  \tableEvalStates{} & \tableEvalSeconds{} \\
+search (Python) & the table $\hat V$, $\hat a$ &
+  \numPomdpStates{} & \pomdpSolveMinutes{} min \\
+certificate solver (Lean) & the certificate & \leanCertStates{} &
+  \leanSolveMinutes{} min \\
+certificate check (Lean) & optimality & \leanCertStates{} &
+  \leanCheckMinutes{} min \\
+table check (Lean) & attainment & \leanRowsStates{} &
+  \leanRowsTime{} \\
 \bottomrule
 \end{tabular}
-\caption{Cost of finding and checking the Chansey optimum, on one core
-in exact rational arithmetic.  States are belief states plus watching
-contexts for the first two rows, and the states of the policy evaluation
-for the last.}
+\caption{Cost of finding and checking the Chansey optimum, on one core in
+exact rational arithmetic.  States are the belief states stored, and for
+the certificate also the \watchingContexts{} watching contexts; for the
+table check, the states the table strategy reaches from its 60
+checkpoints.}
 \label{tab:cost}
 \end{table}
 
-\paragraph{Cost.}  Table~\ref{tab:cost} compares the three steps.
-Checking optimality costs nearly as much as finding it: the check takes
-\verifyPercent\% of the search time.  Two features of this search explain
-why.  First, it is memoized, so it expands each stored state once; the
-check must also visit every stored state, so both are linear in $|S|$.
-Second, at each state both do the same work, a belief update and three
-one-step action values, in exact arithmetic on rationals whose numerators
-grow to hundreds of digits (\optNumDigits{} at $s_0$), and that arithmetic
-dominates both.  The check's advantage is not speed but simplicity.  It
-is a local, one-step test whose correctness does not depend on the cycle
-cuts and memoization that make the search hard to trust, and because the
-states are checked independently it could be split across cores.
-
-Attainment, by contrast, is cheap.  Evaluating a fixed strategy touches
-only the states that strategy reaches, \tableEvalStates{} of them, while
-proving that nothing does better means bounding every alternative at
-every state where it might win.  The certificate is larger than that
-requires: condition~(ii) needs an exact value only where the bound $U$ is
-too weak to rule an alternative out.  We have not tried to shrink $S$ to
-such a set, which would make the check correspondingly cheaper.
+\paragraph{Cost.}  Table~\ref{tab:cost} compares the steps.  Checking
+optimality costs about as much as finding it.  The checker must visit
+every state the certificate stores and do there the same work the search
+does: a belief update and the values of all three actions, in exact
+arithmetic on rationals whose numerators grow to hundreds of digits
+(\optNumDigits{} at $s_0$).  The check's advantage is not speed but
+trust.  It is a local, one-step test whose soundness is proved, whereas
+the search's correctness would depend on the cycle cuts and memoization
+that make it hard to trust.  Attainment, by contrast, is cheap.
+Evaluating a fixed strategy touches only the states that strategy
+reaches, while proving that nothing does better means bounding every
+alternative at every state where it might win.  The certificate is larger
+than that requires: the Bellman inequality needs an exact value only
+where the full-information bound is too weak to rule an alternative out.
+We have not tried to shrink it to such a set.
 
 \section{Benchmarks and confirmation}
 \label{sec:benchmarks}
@@ -1064,8 +1266,8 @@ for \mcN{} encounters: capture frequency $\mcEstimate\%$ (s.e.\
 $\mcSE$~pp), $z = \mcZ$ against the exact $\numPomdpThirty\%$.  Like the
 agreement with Rex's calculator and with our exact policy evaluator, this
 confirms the \emph{value} of the optimal strategy (a lower bound on
-$V^*$).  Optimality, the matching upper bound, rests on the certificate of
-Proposition~\ref{prop:cert} (\S\ref{sec:checking}).  No result depends on the simulation.
+$V^*$).  Optimality, the matching upper bound, rests on the Lean proof
+(\S\ref{sec:lean}).  No result depends on the simulation.
 
 \section{Practical catch guide}
 \label{sec:guide}
@@ -1094,23 +1296,23 @@ a relative improvement of $\relImprovement\%$ over balls-only play.
 The Safari Zone minigame, despite its innocent appearance, is a partially
 observable stochastic control problem whose exact solution needs integer
 transition laws recovered from a decompilation, a normal-form theorem to
-tame the strategy space, an information-relaxation bound, and a certified
-exact dynamic program over \numPomdpStates{} belief states.  For Chansey,
-the community's best-known answer---Professor Rex's bait-heavy
-lookup tables---is exactly optimal, and its published value was correct
-to all four reported digits.
+tame the strategy space, an information-relaxation
+bound, an exact dynamic program over \numPomdpStates{} belief states, and
+a certificate checked in Lean.  For Chansey, the community's best-known
+answer---Professor Rex's bait-heavy lookup tables---is exactly optimal,
+and its published value was correct to all four reported digits.
 
 The main limitations are the scope of the objective (one encounter, not a
-whole Safari Game) and the i.i.d.\ idealization of the generator
-(Remark~\ref{rem:rng}).
+whole Safari Game), the i.i.d.\ idealization of the generator
+(Remark~\ref{rem:rng}), and the transcription of the decompiled routines
+into Lean, which the proof trusts rather than proves.
 
 \paragraph{Artifact.}  All code (exact solvers, evaluators, tests, with
-Rex's V6 calculator \cite{rexrepo} pinned as a git submodule) and
-machine-readable results are available in the accompanying repository
-\cite{artifact}.  The Chansey POMDP solve takes about
-\pomdpSolveMinutes{} minutes in pure Python, plus about
-\pomdpVerifyMinutes{} minutes for the certificate; evaluating the
-optimal table exactly takes \tableEvalSeconds{} seconds
+Rex's V6 calculator \cite{rexrepo} pinned as a git submodule), the Lean
+proof, and machine-readable results are available in the accompanying
+repository \cite{artifact}.  The Chansey POMDP solve takes about
+\pomdpSolveMinutes{} minutes in pure Python; building the Lean proof takes
+about \leanBuildMinutes{} minutes once Mathlib is built
 (\S\ref{sec:checking}).  The steps that regenerate every number in this
 paper are listed in Appendix~\ref{app:repro}.
 
@@ -1150,6 +1352,12 @@ for the decompilation that made exactness possible \cite{pokefirered}.
 \bibitem{brownsmithsun} D.~B. Brown, J.~E. Smith, and P.~Sun.  Information
   relaxations and duality in stochastic dynamic programs.
   \emph{Operations Research} 58(4):785--801, 2010.
+\bibitem{lean4} L.~de~Moura and S.~Ullrich.  The Lean~4 theorem prover
+  and programming language.  In \emph{Automated Deduction -- CADE 28},
+  LNCS 12699, pages 625--635.  Springer, 2021.
+\bibitem{mathlib} The mathlib Community.  The Lean mathematical library.
+  In \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+  Certified Programs and Proofs (CPP 2020)}, pages 367--381.  ACM, 2020.
 \bibitem{artifact} J.~Adler.  \emph{safari-zone-paper} repository: code,
   results, and reproduction instructions for this paper.
   \url{https://github.com/adlerjohn/safari-zone-paper}.
@@ -1188,8 +1396,8 @@ After fetching Rex's repository (\code{git submodule update -{}-init}),
 from the \code{code/} directory:
 \begin{enumerate}
 \item \code{python3 run\_results.py} (about \pipelineMinutes{} minutes)---solves
-  the full-observation MDP and the Chansey POMDP exactly, runs the
-  Bellman certificate, evaluates the optimal table exactly, benchmarks
+  the full-observation MDP and the Chansey POMDP exactly, runs its own
+  Bellman certificate check, evaluates the optimal table exactly, benchmarks
   against Rex's V6 calculator, and
   writes \code{results/results.json}, \code{results/numbers.tex} and the
   exact rational of Theorem~\ref{thm:main}.
@@ -1203,8 +1411,23 @@ from the \code{code/} directory:
   the PDF's published values and Rex's code; solvers against his lookup
   tables; the exact evaluator against his calculator; Monte Carlo against
   the exact values; and the committed optimal table, evaluated exactly,
-  against the committed exact optimum (the check of attainment in
+  against the committed exact optimum (the evaluation of
   \S\ref{sec:checking}, which needs no search).
 \end{enumerate}
+
+\noindent The Lean proof is built separately.  From the repository root,
+\nolinkurl{python3 tools/gen_lean_table.py} writes the table and $V^*$ into
+the Lean statement from \code{results/} (the committed file is already up
+to date).  Then, from the \code{lean/} directory:
+\begin{enumerate}
+\item \code{lake exe cache get}---downloads a prebuilt Mathlib (building
+  it from source instead takes about \mathlibBuildMinutes{} minutes on
+  four cores);
+\item \code{lake build} (about \leanBuildMinutes{} minutes, and about
+  \leanMemoryGB{}~GB of memory)---runs the Lean solvers and checkers and
+  checks the proof of Theorem~\ref{thm:main}.
+\end{enumerate}
+\code{lean/README.md} describes the statement and the proof, and
+\code{lean/TRUST.md} what they trust.
 
 \end{document}

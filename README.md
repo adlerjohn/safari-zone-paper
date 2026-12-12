@@ -52,6 +52,11 @@ expires (`battle_main.c:4344` in pret/pokefirered, E1).
 - `code/tests/` — unit tests against the PDF's published values, Rex's
   code, and Monte Carlo; one evaluates the committed optimal table exactly
   and checks that it attains the committed optimum, with no search
+- `lean/` — a Lean 4 + Mathlib proof of the main theorem over a
+  transcription of the decompiled C routines: no observable strategy beats
+  the optimum, and the lookup table attains it (see `lean/README.md` and,
+  for what the proof trusts, `lean/TRUST.md`); `tools/gen_lean_table.py`
+  generates its table and optimum from `results/`
 - `docs/decomp_citations.md` — every mechanic with its exact
   pret/pokefirered source location (pinned to commit `ce6406d`)
 - `results/` — machine-readable outputs (exact values, optimal policy,
@@ -77,6 +82,16 @@ cd ../paper
 pdflatex main.tex && pdflatex main.tex
 ```
 
+The Lean proof is checked separately (see `lean/README.md` for timings):
+
+```bash
+cd lean
+lake exe cache get
+lake build
+```
+
 Requirements: Python 3.10+ (standard library only, except `numpy` for the
 optional `lcg_check.py` and `pytest` for the tests), a LaTeX distribution
-with `pdflatex`. Timings are for one core of a cloud container.
+with `pdflatex`; for the Lean proof, [elan](https://github.com/leanprover/elan)
+(it installs the pinned Lean version) and about 6 GB of memory. Timings are
+for one core of a cloud container.

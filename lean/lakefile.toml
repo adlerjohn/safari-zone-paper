@@ -1,0 +1,22 @@
+name = "safari"
+version = "0.1.0"
+defaultTargets = ["Safari"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+# Mathlib-free computational code (solvers, checkers), compiled to native
+# code so that `native_decide` runs it at native speed.
+[[lean_lib]]
+name = "SafariCompute"
+precompileModules = true
+
+[[lean_lib]]
+name = "Safari"
+
+# Native benchmark of the certificate pipeline (not part of the proof).
+[[lean_exe]]
+name = "certbench"
+root = "CertBench"

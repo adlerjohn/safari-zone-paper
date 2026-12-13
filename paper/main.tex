@@ -235,7 +235,8 @@ Each turn proceeds in three phases, an ordering that is decisive for
 correct modeling and that we verified in the decompilation:
 \begin{enumerate}
 \item \emph{Flee roll (action selection).}  Every turn the wild Pok\'emon's
-  AI runs \code{if\_random\_safari\_flee}, which computes the flee level
+  AI runs the command \code{if\_random\_safari\_flee}, which computes the
+  flee level
   \[
   \varphi \;=\;
   \begin{cases}

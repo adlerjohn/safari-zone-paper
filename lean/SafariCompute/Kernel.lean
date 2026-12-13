@@ -17,7 +17,7 @@ def fleeLevelCnt (K : Nat) : Nat :=
   else if K ≤ 100 then 656 * 36 + 655 * (K - 36)
   else 65536
 
-/-- Number of the 65536 draws for which the mon flees from state `s`. -/
+/-- Number of the 65536 draws for which Chansey flees from state `s`. -/
 def fleeCnt (s : SafariState) : Nat := fleeLevelCnt (u8 (fleeLevel s * 5))
 
 /-- Survival probability of the flee roll. -/

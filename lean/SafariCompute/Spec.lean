@@ -64,7 +64,7 @@ def fleeLevel (s : SafariState) : Nat :=
   else
     s.escape
 
-/-- The flee check: the mon flees iff `(u8)(Random() % 100) < safariFleeRate * 5`. -/
+/-- The flee check: the Pokémon flees iff `(u8)(Random() % 100) < safariFleeRate * 5`. -/
 def fleeCheck (s : SafariState) (r : Nat) : Bool :=
   decide (u8 (r % 100) < u8 (fleeLevel s * 5))
 
@@ -136,7 +136,7 @@ theorem shakeCount_le (b r1 r2 r3 r4 : Nat) : shakeCount b r1 r2 r3 r4 ≤ 4 := 
 /-- A ball turn (`HandleAction_SafariZoneBallThrow` then `Cmd_handleballthrow`):
 the ball resolves first, so it can capture even if the flee roll succeeded;
 failing with the last ball ends the game (`battle_scripts_2.s:105-114`);
-otherwise the mon flees, or `HandleAction_WatchesCarefully` runs. -/
+otherwise the Pokémon flees, or `HandleAction_WatchesCarefully` runs. -/
 def ballTurn (sp : Species) (maxHP : Nat) (s : SafariState) (d : Draws) :
     Step SafariState :=
   if s.balls = 0 then .stuck
@@ -152,7 +152,7 @@ def ballTurn (sp : Species) (maxHP : Nat) (s : SafariState) (d : Draws) :
         (watchesCarefully sp { s with balls := s.balls - 1 }).1
   else .caught
 
-/-- A bait turn: the mon flees, or eats (`HandleAction_WatchesCarefully`). -/
+/-- A bait turn: the Pokémon flees, or eats (`HandleAction_WatchesCarefully`). -/
 def baitTurn (sp : Species) (s : SafariState) (d : Draws) : Step SafariState :=
   if fleeCheck s d.1.val then .over
   else
@@ -167,9 +167,9 @@ def rockTurn (sp : Species) (s : SafariState) (d : Draws) : Step SafariState :=
       (watchesCarefully sp (throwRock s d.2.1.val)).1
 
 /-- One turn of a Safari encounter, composed from the routines in the order the
-battle engine runs them (assumption A3).  The wild mon's flee roll (draw 0) is
+battle engine runs them (assumption A3).  The wild Pokémon's flee roll (draw 0) is
 made during action selection with the counters as they stand at the start of
-the turn; the player's action then resolves; then the mon flees or
+the turn; the player's action then resolves; then the Pokémon flees or
 `HandleAction_WatchesCarefully` runs.  Running ends the encounter. -/
 def specTurn (sp : Species) (maxHP : Nat) (s : SafariState) (a : Act) (d : Draws) :
     Step SafariState :=

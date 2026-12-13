@@ -355,7 +355,7 @@ class BeliefSolver:
     # ------------------------------------------------------------------
     def stretch_string(self, b: int, F: int, max_len: int = 200) -> str:
         """The optimal action string from a watching context, following the
-        argmax while the mon keeps eating (resp. being angry).  The string
+        argmax while the Pokemon keeps eating (resp. being angry).  The string
         ends when every continuation requires a new observation (watching)
         or the balls run out."""
         out = []

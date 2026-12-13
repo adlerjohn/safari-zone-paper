@@ -5,7 +5,7 @@ import Safari.Statement.Main
 
 `MainStatementSpec` is about a fresh encounter with 30 balls.  The lookup
 table is also meant to be optimal from every *checkpoint* it covers: a turn
-that begins with the mon watching (no active counter), with `n` balls and
+that begins with Chansey watching (no active counter), with `n` balls and
 catch factor `F`, where `F = 2` means no bait since the encounter began or
 since anger last wore off, and `F = 3` means after bait.  With `F = 2` the
 checkpoint is also a fresh encounter with `n` balls.
